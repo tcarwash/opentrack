@@ -1,0 +1,18 @@
+{
+  "marker_ids": [
+    0,
+    1,
+    2
+  ],
+  "redetections": 36,
+  "redetection_opportunities": 36,
+  "flow_valid": 144,
+  "flow_attempted": 144,
+  "flow_p95_px": 0.012692289239275852,
+  "flow_median_ms": 3.4312259999999997,
+  "rigid_attempted": 60,
+  "rigid_failures": 0,
+  "rigid_translation_p95_mm": 6.227307385281954,
+  "rigid_rotation_p95_deg": 0.7256643592953649,
+  "note": "synthetic planar marker translations and separate noncoplanar PnP correspondences; not end-to-end HMD tracking"
+}

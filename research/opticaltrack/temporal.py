@@ -29,11 +29,12 @@ class TemporalTracker:
     this is not protection against sustained coherent false detections.
     """
     def __init__(self, *, prediction_horizon=.10, reset_gap=.24, base_gate=.09,
-                 speed_limit=3., confirm_gap=.085, confirm_base=.055):
+                 speed_limit=3., confirm_gap=.085, confirm_base=.055, horizon_policy=None):
         vals=[prediction_horizon,reset_gap,base_gate,speed_limit,confirm_gap,confirm_base]
         if not np.isfinite(vals).all() or min(vals)<=0 or prediction_horizon>reset_gap:
             raise ValueError('invalid tracker limits')
         self.horizon=prediction_horizon
+        self.horizon_policy=horizon_policy
         self.reset_gap=reset_gap
         self.base_gate=base_gate
         self.speed_limit=speed_limit
@@ -95,7 +96,8 @@ class TemporalTracker:
                     h.append((t,p.copy())); s.pending=None
                     output[name]=TrackOutput(p.copy(),t,'observation',t,kind)
                     continue
-            if h and t-h[-1][0]<=self.horizon+1e-9:
+            horizon=self.horizon if self.horizon_policy is None or not h else min(self.horizon,self.horizon_policy(h))
+            if h and t-h[-1][0]<=horizon+1e-9:
                 output[name]=TrackOutput(self._predict(h,t),t,'prediction',h[-1][0],'temporal')
             else:
                 output[name]=None
