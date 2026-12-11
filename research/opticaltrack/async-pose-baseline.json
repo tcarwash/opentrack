@@ -1,0 +1,55 @@
+{
+  "smooth": {
+    "frames": 90,
+    "coverage": 0.7993265993265993,
+    "p95_px": 5.940988646661595,
+    "gross_over_20px": 0,
+    "max_px": 12.381268498154466,
+    "update_median_ms": 11.7985615,
+    "update_p95_ms": 43.35235505,
+    "deadline_over_33ms": 24,
+    "scheduling_lateness_p95_ms": 10.496620048070325,
+    "anchor_age_median_ms": 133.33333333333331,
+    "anchor_age_p95_ms": 166.66666666666663,
+    "accepted_results": 36,
+    "rejected_results": 0,
+    "reasons": {
+      "propagated": 51,
+      "pending_confirmation": 3,
+      "corroborated_result": 36
+    },
+    "worker": {
+      "submitted": 90,
+      "replaced": 49,
+      "completed": 39,
+      "pending": 1
+    }
+  },
+  "stress": {
+    "frames": 90,
+    "coverage": 0.5966329966329966,
+    "p95_px": 6.190770459833427,
+    "gross_over_20px": 0,
+    "max_px": 18.510727007375525,
+    "update_median_ms": 9.482543499999998,
+    "update_p95_ms": 45.45107789999999,
+    "deadline_over_33ms": 23,
+    "scheduling_lateness_p95_ms": 12.317141919629636,
+    "anchor_age_median_ms": 133.33333333333331,
+    "anchor_age_p95_ms": 166.66666666666674,
+    "accepted_results": 31,
+    "rejected_results": 4,
+    "reasons": {
+      "propagated": 51,
+      "pending_confirmation": 4,
+      "corroborated_result": 31,
+      "rejected_result": 4
+    },
+    "worker": {
+      "submitted": 90,
+      "replaced": 49,
+      "completed": 39,
+      "pending": 1
+    }
+  }
+}
