@@ -33,7 +33,7 @@ class Pipeline:
         self.skew=max_skew_s
 
     def push(self,camera_id,sequence,capture_s,landmarks,*,uncertainty_s=0.,timestamp_kind='mapped_exposure'):
-        if timestamp_kind not in ('mapped_exposure','synthetic_exposure'):
+        if timestamp_kind not in ('mapped_exposure','synthetic_exposure','declared_video_exposure'):
             raise ValueError('exposure timestamp required')
         c=self.calibration.by_id.get(camera_id)
         if c is None: raise ValueError('unknown camera')

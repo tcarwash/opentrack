@@ -53,3 +53,15 @@ Validation: HTTP route tests, replay and synthetic snapshot tests, publisher err
 `preview.py --video /path/to/clip.mp4` processes an explicit local regular file using the pinned ZooPose model. Verified mode is default. Experimental `--video-mode async --video-rate 0.25` allows slower offline playback while preserving nominal capture timestamps. Video preview is 2D, not calibrated metric reconstruction. Constant-frame-rate 10–60 FPS assumed; frames downscaled to fit 640x480. No URLs or implicit camera devices.
 
 Decoded transformed-photo benchmark (60 frames each): verified smooth/stress 59/54 frames with landmarks; async full-rate 24/37, quarter-rate 58/49. Host CPU load affects timings and async coverage. Real articulated video and browser interaction validation remain pending. See video-preview-baseline.json.
+
+## Camera selection and synchronized multi-video input
+
+List Linux camera nodes without opening them: `preview.py --list-cameras`. To explicitly select a webcam, use `preview.py --webcam /dev/videoN`; this is a single-camera 2D preview with host-arrival timestamps, not a metric or synchronized source. Physical webcam capture is not yet tested. The CLI currently selects one device at startup, not a live device-switching UI.
+
+`preview.py --multi-video manifest.json` accepts 2–8 independently synchronized CFR recordings of one person, at native calibrated dimensions and equal FPS. Manifest example:
+```json
+{"calibration":"calibration.json","anchor":"cam0","clock_kind":"independently_synchronized_cfr","videos":{"cam0":{"path":"cam0.avi","offset_s":0,"uncertainty_s":0.001},"cam1":{"path":"cam1.avi","offset_s":0,"uncertainty_s":0.001}}}
+```
+Offsets/uncertainty must be externally established; the manifest is a declaration, not synchronization proof. Same-index grouping only, no automatic offset correction for whole-frame differences. Each frame is detected sequentially; calibrated pairwise compatibility selects the largest mutually compatible group containing the anchor, abstaining on tied alternatives. This is single-subject geometry gating, not true multi-person identity association. No flow-derived landmarks or inferred monocular depth are accepted as metric observations here.
+
+Encoded synthetic color-target test: 12 three-camera frames, four injected incompatible camera-2 groups correctly rejected in both codecs. Lossless FFV1: 168 limb positions, P95 3.11 mm. Lossy MJPEG: 151 positions, P95 119.71 mm; fails accuracy target due to color-centroid fixture corruption (not a neural model benchmark). See multi-video-baseline.json. Real multiview neural reconstruction, identity tracking and hardware timing remain unverified.

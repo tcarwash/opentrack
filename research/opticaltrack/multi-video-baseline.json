@@ -1,0 +1,22 @@
+{
+  "lossy": {
+    "codec": "MJPG",
+    "frames": 12,
+    "metric_observations": 151,
+    "p95_error_mm": 119.71327053408352,
+    "incompatible_cam2_frames_rejected": 4,
+    "expected_incompatible_frames": 4,
+    "note": "encoded synthetic colored targets and deterministic color-based detector; not neural tracking accuracy",
+    "geometry_target_passed": false
+  },
+  "lossless": {
+    "codec": "FFV1",
+    "frames": 12,
+    "metric_observations": 168,
+    "p95_error_mm": 3.1052468912805344,
+    "incompatible_cam2_frames_rejected": 4,
+    "expected_incompatible_frames": 4,
+    "note": "encoded synthetic colored targets and deterministic color-based detector; not neural tracking accuracy",
+    "geometry_target_passed": true
+  }
+}

@@ -101,7 +101,7 @@ class Publisher:
         try:
             for row in iterator:
                 if last is not None:
-                    delta=row['capture_s']-last if row['mode'] in ('replay','video') else self.period
+                    delta=row['capture_s']-last if row['mode'] in ('replay','video','multi_video') else self.period
                     if row['mode']=='video': delta/=row['image_track']['playback_rate']
                     due+=max(0.,delta)
                     if self.stop.wait(max(0.,due-time.monotonic())): return
@@ -142,14 +142,23 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--port',type=int,default=8769); p.add_argument('--cameras',type=int,choices=(2,3,4),default=4)
     p.add_argument('--calibration'); p.add_argument('--recording')
-    p.add_argument('--video'); p.add_argument('--model-root',default='.local-models/zoo')
+    p.add_argument('--webcam'); p.add_argument('--list-cameras',action='store_true'); p.add_argument('--multi-video'); p.add_argument('--video'); p.add_argument('--model-root',default='.local-models/zoo')
     p.add_argument('--video-mode',choices=('verified','async'),default='verified')
     p.add_argument('--video-limit',type=int,default=1800)
     p.add_argument('--video-rate',type=float,default=1.,help='offline playback rate, 0.1–1; nominal video timestamps unchanged')
     a=p.parse_args()
     if bool(a.calibration)!=bool(a.recording): p.error('replay requires calibration and recording')
-    if a.video and a.recording: p.error('choose video or metric replay')
-    if a.video:
+    if a.list_cameras:
+        from camera_inputs import list_devices
+        print(json.dumps(list_devices(),indent=2));return
+    if sum(bool(v) for v in (a.video,a.recording,a.webcam,a.multi_video))>1:p.error('choose one source')
+    if a.webcam:
+        from camera_inputs import WebcamSource
+        source=WebcamSource(a.webcam,model_root=a.model_root,limit=a.video_limit)
+    elif a.multi_video:
+        from multi_video import MultiVideoSource
+        source=MultiVideoSource(a.multi_video,model_root=a.model_root,limit=a.video_limit)
+    elif a.video:
         from video_preview import VideoSource
         source=VideoSource(a.video,model_root=a.model_root,mode=a.video_mode,limit=a.video_limit,playback_rate=a.video_rate)
     else: source=ReplaySource(a.calibration,a.recording) if a.recording else SyntheticSource(a.cameras)

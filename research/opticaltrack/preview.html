@@ -8,7 +8,7 @@
 <section class="stats"><div class="stat"><small>Metric observations</small><div class="value" id="obs">—</div></div><div class="stat"><small>Predicted joints</small><div class="value" id="pred">—</div></div><div class="stat"><small>Matched cameras</small><div class="value" id="matched">—</div></div><div class="stat"><small>Processing per group</small><div class="value" id="ms">—</div></div></section>
 <div class="layout"><section class="panel"><div class="panelhead"><h2>Room-space skeleton</h2><small id="stamp">—</small></div><canvas id="scene" aria-label="Interactive 3D skeleton preview"></canvas><div class="legend"><span class="good">● Observation</span><span class="warn">● Prediction</span><span class="muted">Missing omitted · drag to orbit</span></div></section>
 <section class="panel"><div class="panelhead"><h2>Camera previews</h2><small id="source">—</small></div><div id="cams" class="cameras"></div><div class="cal"><small>Calibration fingerprint</small><div id="cal" class="mono">—</div><small id="calmode">—</small></div></section></div>
-<footer class="muted">Local preview only. No physical capture or VR output. Metric replay contains reconstructed positions, not camera recordings. Video overlays are 2D only; amber indicates propagated image landmarks.</footer></main>
+<footer class="muted">Local preview only. Physical capture only with explicit webcam selection. No VR output. Metric replay contains reconstructed positions, not camera recordings. Video overlays are 2D only; amber indicates propagated image landmarks.</footer></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), c=$('scene'), ctx=c.getContext('2d');
@@ -23,7 +23,7 @@ function draw(){
  function line(a,b,color,width=1,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(...proj(a));ctx.lineTo(...proj(b));ctx.stroke();ctx.setLineDash([]);}
  for(let i=-5;i<=5;i++){let v=i*.25;line([v,0,-1.25],[v,0,1.25],'#2a3d47');line([-1.25,0,v],[1.25,0,v],'#2a3d47');}
  if(!current||!current.tracks)return;
- if(current.mode==='video'){ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText('2D video tracking — metric room pose unavailable',w/2,h/2);ctx.textAlign='start';return;}
+ if(['video','webcam'].includes(current.mode)){ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText('2D video tracking — metric room pose unavailable',w/2,h/2);ctx.textAlign='start';return;}
  const j=current[$('layer').value];
  for(const [a,b] of current.edges){if(j[a]&&j[b]){const p=j[a].kind==='prediction'||j[b].kind==='prediction';line(j[a].p,j[b].p,p?'#f4b86a':'#57d2bf',3,p?[4,4]:[]);}}
  for(const [n,v] of Object.entries(j)){const [x,y]=proj(v.p);ctx.fillStyle=v.kind==='prediction'?'#f4b86a':'#57d2bf';ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();if($('labels').checked){ctx.font='10px system-ui';ctx.fillText(n,x+6,y-5);}}
@@ -44,7 +44,7 @@ function show(s){
  current=s;lastSequence=s.sequence;lastSeen=performance.now();
  set('obs',Object.keys(s.observations).length);set('pred',Object.values(s.tracks).filter(x=>x.kind==='prediction').length);
  set('matched',s.matched===null?'—':s.matched.length+'/'+s.camera_count);set('ms',s.processing_ms.toFixed(1)+' ms');set('stamp','Frame '+s.sequence+' · '+s.capture_s.toFixed(2)+' s · '+s.clock_note);
- set('source',s.mode==='synthetic'?'Rendered targets':s.mode==='video'?'Local video · '+s.image_track.mode+' · '+s.image_track.count+' 2D points':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
+ set('source',s.mode==='synthetic'?'Rendered targets':['video','webcam'].includes(s.mode)?s.mode+' · '+s.image_track.count+' 2D points':s.mode==='multi_video'?'Calibrated video group':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
  updateCameras(s);draw();
 }
 async function poll(){
@@ -54,7 +54,7 @@ async function poll(){
  if(s.status==='starting'){set('state','Starting source…');return;}
  if(!frozen&&s.sequence!==lastSequence)show(s);
  const stale=!frozen&&s.status==='running'&&performance.now()-lastSeen>1500;
- set('state',frozen?'Display frozen':s.status==='ended'?'Replay ended':stale?'No recent update':s.mode==='synthetic'?'Synthetic preview':s.mode==='video'?'Video preview':'Replay running');$('state').className='status '+(stale||frozen?'warn':'good');
+ set('state',frozen?'Display frozen':s.status==='ended'?'Replay ended':stale?'No recent update':s.mode==='synthetic'?'Synthetic preview':['video','webcam'].includes(s.mode)?'2D preview':s.mode==='multi_video'?'Multi-video preview':'Replay running');$('state').className='status '+(stale||frozen?'warn':'good');
  }catch(e){set('state','Disconnected');$('state').className='status warn';}
  finally{busy=false;}
 }
