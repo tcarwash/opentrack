@@ -56,3 +56,7 @@ Hybrid fresh-seed comparison (9,180 joint opportunities per split): ordinary raw
 ## Biomechanical research direction
 
 See [BIOMECHANICS.md](BIOMECHANICS.md) for scientific sources, limitations, subject-specific morphology, articulated inverse kinematics and motor-control research. `biomechanics.py` provides the first configurable articulated synthetic motion generator; the old point-motion simulator remains a baseline.
+
+## Hybrid 2D and motion-profile candidates
+
+See MODEL_ADAPTERS.md for the image-level hybrid detector/flow benchmark and the learned short-horizon motion-profile experiment. Both are experimental; neither changes the metric reconstruction defaults nor enables any VR output.

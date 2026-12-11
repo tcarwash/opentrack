@@ -1,0 +1,78 @@
+{
+  "training_rows": 12042,
+  "horizon_ms": 66.66666666666667,
+  "tests": {
+    "unseen_bodies": {
+      "opportunities": 10200,
+      "evaluated": 9090,
+      "profiles": {
+        "hold": {
+          "median_cm": 1.6451392197401393,
+          "p95_cm": 4.154428143787299,
+          "gross": 100
+        },
+        "velocity": {
+          "median_cm": 1.686759241155875,
+          "p95_cm": 3.4651516830620963,
+          "gross": 1
+        },
+        "acceleration": {
+          "median_cm": 5.4978624777989875,
+          "p95_cm": 8.56180534299053,
+          "gross": 87
+        }
+      },
+      "learned": {
+        "median_cm": 1.606928007750447,
+        "p95_cm": 3.4583208560362864,
+        "gross": 2
+      },
+      "oracle": {
+        "median_cm": 1.2885300465204357,
+        "p95_cm": 2.767088586388347,
+        "gross": 0
+      },
+      "selection_counts": {
+        "hold": 4566,
+        "velocity": 4467,
+        "acceleration": 57
+      }
+    },
+    "unseen_family": {
+      "opportunities": 5100,
+      "evaluated": 4545,
+      "profiles": {
+        "hold": {
+          "median_cm": 2.7805897944122195,
+          "p95_cm": 5.105466545278522,
+          "gross": 0
+        },
+        "velocity": {
+          "median_cm": 3.2939981496519284,
+          "p95_cm": 6.199463126063966,
+          "gross": 3
+        },
+        "acceleration": {
+          "median_cm": 8.670893360133936,
+          "p95_cm": 14.571561300361873,
+          "gross": 1541
+        }
+      },
+      "learned": {
+        "median_cm": 3.185248994967002,
+        "p95_cm": 6.11198336248278,
+        "gross": 3
+      },
+      "oracle": {
+        "median_cm": 2.3812182699481887,
+        "p95_cm": 4.5695571712906595,
+        "gross": 0
+      },
+      "selection_counts": {
+        "hold": 1610,
+        "velocity": 2934,
+        "acceleration": 1
+      }
+    }
+  }
+}
