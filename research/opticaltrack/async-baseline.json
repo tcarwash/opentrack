@@ -1,0 +1,19 @@
+{
+  "frames": 90,
+  "stats_at_end": {
+    "submitted": 90,
+    "replaced": 52,
+    "completed": 36,
+    "pending": 1
+  },
+  "results_consumed": 36,
+  "fresh_person_results": 34,
+  "stale_results": 2,
+  "errors": 0,
+  "submit_median_ms": 0.166656,
+  "submit_p95_ms": 0.6387472999999997,
+  "producer_lateness_p95_ms": 1.717301964526994,
+  "result_age_median_ms": 100.00000000000009,
+  "result_age_p95_ms": 141.6666666666668,
+  "note": "Real CPU inference on synthetic paced frames; no flow catch-up or live pipeline, results are not current-frame measurements."
+}

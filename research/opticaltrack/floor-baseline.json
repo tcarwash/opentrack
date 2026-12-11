@@ -1,0 +1,102 @@
+{
+  "ordinary": {
+    "all_raw": {
+      "n": 1065,
+      "median_cm": 1.8608157573417081,
+      "p95_cm": 3.415688354979154
+    },
+    "all_adjusted": {
+      "n": 1065,
+      "median_cm": 1.2058412503957119,
+      "p95_cm": 3.198879795526535
+    },
+    "planted_raw": {
+      "n": 531,
+      "median_cm": 1.8827498148027384,
+      "p95_cm": 3.410794569021544
+    },
+    "planted_adjusted": {
+      "n": 531,
+      "median_cm": 0.8517167189716272,
+      "p95_cm": 2.436617759906158
+    },
+    "moving_raw": {
+      "n": 534,
+      "median_cm": 1.8421240584453233,
+      "p95_cm": 3.424986854727356
+    },
+    "moving_adjusted": {
+      "n": 534,
+      "median_cm": 1.76370148690048,
+      "p95_cm": 3.4026447457651243
+    },
+    "planted_frame_displacement_raw": {
+      "n": 504,
+      "median_cm": 2.703248254802402,
+      "p95_cm": 4.897253693539396
+    },
+    "planted_frame_displacement_adjusted": {
+      "n": 504,
+      "median_cm": 0.5929123860751945,
+      "p95_cm": 3.5740671477950223
+    },
+    "contact_precision": 0.7092651757188498,
+    "contact_recall": 0.8361581920903954,
+    "confusion": {
+      "tp": 444,
+      "fp": 182,
+      "fn": 87,
+      "tn": 352
+    }
+  },
+  "slow_slide": {
+    "all_raw": {
+      "n": 1058,
+      "median_cm": 1.8624034035305141,
+      "p95_cm": 3.509156487109017
+    },
+    "all_adjusted": {
+      "n": 1058,
+      "median_cm": 1.1549484407687625,
+      "p95_cm": 3.0628196253590834
+    },
+    "planted_raw": {
+      "n": 530,
+      "median_cm": 1.8878028710211592,
+      "p95_cm": 3.7159273922537976
+    },
+    "planted_adjusted": {
+      "n": 530,
+      "median_cm": 0.8631077774997865,
+      "p95_cm": 2.526832715111557
+    },
+    "moving_raw": {
+      "n": 528,
+      "median_cm": 1.8397614190335552,
+      "p95_cm": 3.3506697889856185
+    },
+    "moving_adjusted": {
+      "n": 528,
+      "median_cm": 1.6650266840601087,
+      "p95_cm": 3.2686704000882028
+    },
+    "planted_frame_displacement_raw": {
+      "n": 503,
+      "median_cm": 2.5607700138101914,
+      "p95_cm": 4.884686728756829
+    },
+    "planted_frame_displacement_adjusted": {
+      "n": 503,
+      "median_cm": 0.577614798611584,
+      "p95_cm": 3.4352700987420124
+    },
+    "contact_precision": 0.657185628742515,
+    "contact_recall": 0.8283018867924529,
+    "confusion": {
+      "tp": 439,
+      "fp": 229,
+      "fn": 91,
+      "tn": 299
+    }
+  }
+}
