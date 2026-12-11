@@ -1,0 +1,14 @@
+{
+  "snapshots": 12,
+  "camera_count": 4,
+  "first_sequence": 0,
+  "last_sequence": 11,
+  "median_processing_ms": 132.38510547671467,
+  "last_observations": 17,
+  "last_tracks": 17,
+  "local_only": true,
+  "browser_test": "browser launch failed",
+  "browser_error": "snap-confine is packaged without necessary permissions and cannot continue\nrequired permitted capability cap_dac_override not found in current capabilities:\n  =: Argument list too long\n",
+  "simulated_capture_hz": 30,
+  "javascript_syntax_check": true
+}

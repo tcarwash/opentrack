@@ -31,3 +31,19 @@ shadow_demo.py exercises actual UDP loopback and replays existing synthetic obse
 .local-models/venv/bin/python shadow_demo.py .local-models/standalone-demo-01/calibration.json .local-models/standalone-demo-01/session.jsonl
 ```
 90 packets, 1,516 position observations, maximum datagram 3,449 bytes, maximum measured send/receive/validation 0.354 ms on this host in the final run. Not capture-to-VR latency. No driver connected; no SteamVR or Rift S changes. See shadow-baseline.json.
+
+## Standalone spatial preview
+
+Run from research/opticaltrack:
+```sh
+OPENBLAS_NUM_THREADS=1 .local-models/venv/bin/python preview.py --cameras 4
+```
+Open http://127.0.0.1:8769 on the same computer. The read-only local preview includes orbitable metric skeleton, raw/temporally tracked layer selection, joint labels, freeze/resume display, four rendered camera views with landmark overlays, matched/excluded camera status, processing time, observed/predicted counts and calibration fingerprint. Camera images are synthetic color targets, not real video. Simulated capture clock steps at 30 Hz while publication may be slower; displayed processing time includes rendering, detection, reconstruction and JPEG encoding. Freeze pauses the browser display, not the source. No camera or VR output.
+
+Replay the existing session with:
+```sh
+.local-models/venv/bin/python preview.py --calibration .local-models/standalone-demo-01/calibration.json --recording .local-models/standalone-demo-01/session.jsonl
+```
+The replay is one pass, at recorded cadence, with latest snapshot polling; it is not frame-accurate scrubbing. Use viewer.py for seekable replay. Existing metric recordings do not contain camera images or matched frame group metadata; preview labels these unavailable. Calibration fingerprint identifies parameters, not physical validation. Server binds IPv4 loopback only, checks Host, serves fixed read-only routes and publishes atomic snapshots; no remote access, authentication or camera configuration UI. Stop with Ctrl-C. Do not expose it to untrusted networks.
+
+Validation: HTTP route tests, replay and synthetic snapshot tests, publisher error/end state, JavaScript syntax check and twelve successive four-camera HTTP snapshots. Chromium headless launch failed in the remote environment due to snap-confine capability restrictions; visual/browser interaction tests remain pending. See preview-baseline.json.
