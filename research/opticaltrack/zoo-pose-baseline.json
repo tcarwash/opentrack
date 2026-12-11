@@ -1,0 +1,33 @@
+{
+  "revision": "48b10fa505aeb51fbd127fc60a5c660040e823b7",
+  "image_shape": [
+    667,
+    1000,
+    3
+  ],
+  "runs": 5,
+  "people_last": 1,
+  "landmarks": 33,
+  "semantic_landmarks": [
+    "hip_midpoint",
+    "left_ankle",
+    "left_elbow",
+    "left_hip",
+    "left_knee",
+    "left_shoulder",
+    "left_toe",
+    "left_wrist",
+    "nose",
+    "right_ankle",
+    "right_elbow",
+    "right_hip",
+    "right_knee",
+    "right_shoulder",
+    "right_toe",
+    "right_wrist",
+    "shoulder_midpoint"
+  ],
+  "median_ms": 85.937847,
+  "p95_ms": 105.3928826,
+  "kind": "image landmarks and inferred body-relative coordinates"
+}
