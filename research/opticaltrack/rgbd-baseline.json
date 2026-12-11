@@ -1,0 +1,24 @@
+{
+  "frames": 90,
+  "depth_samples_rejected": 22,
+  "point_cloud_points": 1200,
+  "modes": {
+    "depth": {
+      "available": 68,
+      "p95_error_mm": 9.316521826246333
+    },
+    "rgb": {
+      "available": 89,
+      "p95_error_mm": 258.6202066975909
+    },
+    "mixed": {
+      "available": 90,
+      "p95_error_mm": 258.52501470141124
+    },
+    "depth_preferred": {
+      "available": 90,
+      "p95_error_mm": 147.43495097546833
+    }
+  },
+  "note": "Synthetic uniform depth surfaces, ideal registration, weak 8 cm stereo baseline, deliberate holes/boundaries/skew. Not real Kinect accuracy."
+}

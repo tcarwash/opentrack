@@ -20,3 +20,11 @@ Status: planned, no physical sensor validation yet. Support low-cost secondhand 
 
 - https://github.com/OpenKinect/libfreenect
 - https://github.com/OpenKinect/libfreenect2
+
+## Registered-depth adapter checkpoint
+
+Implemented the device-independent portion of milestone 2: rgbd_capture.py defines rectified registered RGB and optical-Z depth frames with a validity mask, distinct mapped timestamps, calibration fingerprint and explicitly assumed depth noise. Joint sampling rejects insufficient support, invalid center pixels, depth discontinuities and RGB/depth skew. Point-cloud generation uses the calibrated camera model and returns no points on excessive skew. rgbd_replay.py stores explicit uint16 millimetres, masks and timestamps in local NPZ frames with a versioned calibration-linked manifest; it validates calibration and per-camera timestamp monotonicity. Local trusted archives only; no pickle loading.
+
+rgbd_experiment.py exercised 90 synthetic replay frames with 22 rejected depth samples and an intentionally weak 8 cm RGB stereo baseline. P95 error: depth alone 9.32 mm (68 available), RGB alone 258.62 mm (89 available), existing mixed reconstruction 258.53 mm (90 available), experimental depth preference 147.43 mm (90 available). The depth policy uses registered depth if all available views independently reproject within a tighter pixel gate; it does not solve bad stereo fallback or guarantee correct surface depth. Keep it opt-in for experiments, not a default. The depth-surface fixture uses ideal registration and synthetic noise; no body/real Kinect accuracy claim.
+
+Hardware backend availability probe on the desktop found no libfreenect/libfreenect2 in the dynamic linker cache or pkg-config and no freenect/pylibfreenect2 Python modules in the existing environment. No driver installation, device open, or raw Kinect registration was attempted. Native v1/v2 acquisition, factory calibration/registration, timestamp mapping and interference tests remain outstanding. The replay boundary is ready to receive registered frames from separately validated device adapters. See rgbd-baseline.json.

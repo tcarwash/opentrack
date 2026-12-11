@@ -99,3 +99,9 @@ Repeat explicit webcam arguments for independent concurrent previews, e.g. `prev
 ## Graphical room survey editor
 
 Open survey_editor.html directly in a local browser. It provides form fields for fit/holdout marker IDs, surveyed centers, axes, measured square size, camera IDs, image paths, intrinsics and distortion. Import an existing survey JSON or export a new one, then run the existing calibration_wizard.py fit command to perform holdout validation. No server, uploads, or physical device access from the editor. This is a graphical survey-entry interface, not a full graphical intrinsic/extrinsic solve workflow. JavaScript syntax checked; browser interactions still not visually verified because of Chromium Snap restrictions in the remote environment.
+
+## Rigid marker fixture and registered depth
+
+rigid_tracking.py estimates object-to-world translation/rotation from known noncoplanar ArUco constellations, requires all visible marker corners to pass the pose fit, and rejects inconsistent independent camera solutions or capture skew. Fusion uses the average position and projected rotation mean, not calibrated covariance. A single camera may estimate a noncoplanar fixture; a single marker or planar constellation is deliberately rejected. The generic example fixture is not measured headset/controller geometry. rigid_experiment.py rendered 36 noisy two-camera fixture frames: 36/36 accepted, 2.56 mm P95 position error and 0.671 degree P95 rotation error. No actual headset or controller tests, occlusion robustness beyond the conservative rejection rules, or rigid pose wire protocol integration. Existing external tracking protocol remains position-only.
+
+See KINECT.md for the new registered-depth sampling, point-cloud, calibration-linked replay and experimental depth preference modules. These are offline adapter components, not native Kinect drivers or an integrated live preview yet.

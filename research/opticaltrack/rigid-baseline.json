@@ -1,0 +1,8 @@
+{
+  "frames": 36,
+  "two_view_accepted": 36,
+  "unavailable": 0,
+  "position_p95_mm": 2.5629529973977867,
+  "orientation_p95_deg": 0.6705463830281349,
+  "note": "Rendered generic rigid fixture; ideal camera calibration, mild image noise; no HMD/controller geometry validation."
+}
