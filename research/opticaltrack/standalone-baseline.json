@@ -1,0 +1,15 @@
+{
+  "frames": 90,
+  "replay_frames": 90,
+  "calibration_id": "ffcfdbecfe3cf409e8382977578560f317b0a01f9be3821e202e19e640764f85",
+  "matched_camera_counts": {
+    "2": 6,
+    "4": 84
+  },
+  "metric_coverage": 0.9908496732026144,
+  "metric_p95_cm": 0.3192722928535127,
+  "metric_max_cm": 1.9499521666547777,
+  "prediction_count": 10,
+  "processing_median_ms": 174.12837100000002,
+  "note": "rendered colored joint targets, ideal clock anchors, synthetic rig; no live camera or neural detection"
+}

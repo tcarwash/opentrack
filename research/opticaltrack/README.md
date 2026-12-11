@@ -60,3 +60,7 @@ See [BIOMECHANICS.md](BIOMECHANICS.md) for scientific sources, limitations, subj
 ## Hybrid 2D and motion-profile candidates
 
 See MODEL_ADAPTERS.md for the image-level hybrid detector/flow benchmark and the learned short-horizon motion-profile experiment. Both are experimental; neither changes the metric reconstruction defaults nor enables any VR output.
+
+## Standalone offline pipeline
+
+See [STANDALONE.md](STANDALONE.md) for the camera calibration, clock matching, rendered multi-camera demo, metric reconstruction and replay integration.
