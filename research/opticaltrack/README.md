@@ -22,3 +22,7 @@ Right-handed world coordinates in metres, +Y up, +X right, +Z backward relative 
 ## Acceptance targets
 
 Measure metric joint error, rigid pose error, effective end-to-end latency and jitter, missed-track duration, identity swaps, recovery time and compute cost. Benchmark 1/2/3+ cameras, different baselines, clock skew, motion blur, lighting, occlusion and frame drops. Compare raw triangulation to temporal and skeletal constraints with held-out recorded data. Keep physical VR output disabled until coordinate/time conventions and failure behavior are verified.
+
+## RGB-D and Kinect support
+
+Support both Xbox 360 and Xbox One Kinect sensors as optional first-class metric depth sources, including mixed webcam/Kinect rigs. See [Kinect and RGB-D roadmap](KINECT.md) for backend, calibration, interference, skeletal fusion and standalone/Rift S acceptance milestones.
