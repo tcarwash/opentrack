@@ -47,3 +47,9 @@ Replay the existing session with:
 The replay is one pass, at recorded cadence, with latest snapshot polling; it is not frame-accurate scrubbing. Use viewer.py for seekable replay. Existing metric recordings do not contain camera images or matched frame group metadata; preview labels these unavailable. Calibration fingerprint identifies parameters, not physical validation. Server binds IPv4 loopback only, checks Host, serves fixed read-only routes and publishes atomic snapshots; no remote access, authentication or camera configuration UI. Stop with Ctrl-C. Do not expose it to untrusted networks.
 
 Validation: HTTP route tests, replay and synthetic snapshot tests, publisher error/end state, JavaScript syntax check and twelve successive four-camera HTTP snapshots. Chromium headless launch failed in the remote environment due to snap-confine capability restrictions; visual/browser interaction tests remain pending. See preview-baseline.json.
+
+## Local video input
+
+`preview.py --video /path/to/clip.mp4` processes an explicit local regular file using the pinned ZooPose model. Verified mode is default. Experimental `--video-mode async --video-rate 0.25` allows slower offline playback while preserving nominal capture timestamps. Video preview is 2D, not calibrated metric reconstruction. Constant-frame-rate 10–60 FPS assumed; frames downscaled to fit 640x480. No URLs or implicit camera devices.
+
+Decoded transformed-photo benchmark (60 frames each): verified smooth/stress 59/54 frames with landmarks; async full-rate 24/37, quarter-rate 58/49. Host CPU load affects timings and async coverage. Real articulated video and browser interaction validation remain pending. See video-preview-baseline.json.

@@ -1,0 +1,89 @@
+{
+  "smooth_verified": {
+    "playback_rate": 1.0,
+    "frames": 60,
+    "frames_with_landmarks": 59,
+    "median_landmarks_all_frames": 15.0,
+    "median_processing_ms": 13.509207987226546,
+    "p95_processing_ms": 187.89099291898307,
+    "metric_observations": 0,
+    "reasons": {
+      "corroborated": 20,
+      "pending_confirmation": 1,
+      "propagated": 39
+    }
+  },
+  "smooth_async": {
+    "playback_rate": 1.0,
+    "frames": 60,
+    "frames_with_landmarks": 24,
+    "median_landmarks_all_frames": 0.0,
+    "median_processing_ms": 12.33198499539867,
+    "p95_processing_ms": 53.10778352431951,
+    "metric_observations": 0,
+    "reasons": {
+      "corroborated_result": 9,
+      "pending_confirmation": 10,
+      "propagated": 41
+    }
+  },
+  "smooth_async_quarter": {
+    "playback_rate": 0.25,
+    "frames": 60,
+    "frames_with_landmarks": 58,
+    "median_landmarks_all_frames": 15.0,
+    "median_processing_ms": 18.120385997463018,
+    "p95_processing_ms": 31.32698583649471,
+    "metric_observations": 0,
+    "reasons": {
+      "corroborated_result": 58,
+      "pending_confirmation": 1,
+      "propagated": 1
+    }
+  },
+  "stress_verified": {
+    "playback_rate": 1.0,
+    "frames": 60,
+    "frames_with_landmarks": 54,
+    "median_landmarks_all_frames": 13.0,
+    "median_processing_ms": 9.370249521452934,
+    "p95_processing_ms": 88.73121637734585,
+    "metric_observations": 0,
+    "reasons": {
+      "corroborated": 19,
+      "disagreement": 4,
+      "pending_confirmation": 2,
+      "propagated": 35
+    }
+  },
+  "stress_async": {
+    "playback_rate": 1.0,
+    "frames": 60,
+    "frames_with_landmarks": 37,
+    "median_landmarks_all_frames": 13.0,
+    "median_processing_ms": 12.144096486736089,
+    "p95_processing_ms": 55.631981336045996,
+    "metric_observations": 0,
+    "reasons": {
+      "corroborated_result": 15,
+      "pending_confirmation": 7,
+      "propagated": 35,
+      "rejected_result": 3
+    }
+  },
+  "stress_async_quarter": {
+    "playback_rate": 0.25,
+    "frames": 60,
+    "frames_with_landmarks": 49,
+    "median_landmarks_all_frames": 13.0,
+    "median_processing_ms": 18.668981501832604,
+    "p95_processing_ms": 32.93559640296734,
+    "metric_observations": 0,
+    "reasons": {
+      "corroborated_result": 49,
+      "pending_confirmation": 7,
+      "propagated": 1,
+      "rejected_result": 3
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Local standalone preview: synthetic cameras or metric replay, never live hardware.
+"""Local standalone preview: synthetic cameras, local video or metric replay, never live hardware.
 
 HTTP is loopback-only, read-only, and serves only two fixed routes. No camera
 discovery, file upload, network streaming or VR output. Snapshot publication
@@ -97,11 +97,12 @@ class Publisher:
         payload=json.dumps(row,separators=(',',':'),allow_nan=False).encode()
         with self.lock: self.payload=payload
     def run(self):
-        last=None; due=time.monotonic()
+        last=None; due=time.monotonic(); iterator=iter(self.source)
         try:
-            for row in self.source:
+            for row in iterator:
                 if last is not None:
-                    delta=row['capture_s']-last if row['mode']=='replay' else self.period
+                    delta=row['capture_s']-last if row['mode'] in ('replay','video') else self.period
+                    if row['mode']=='video': delta/=row['image_track']['playback_rate']
                     due+=max(0.,delta)
                     if self.stop.wait(max(0.,due-time.monotonic())): return
                 if self.stop.is_set(): return
@@ -110,6 +111,9 @@ class Publisher:
                 row=json.loads(self.payload); row['status']='ended'; self.payload=json.dumps(row).encode()
         except Exception as exc:
             with self.lock: self.payload=json.dumps({'status':'error','error':str(exc)}).encode()
+        finally:
+            close=getattr(iterator,'close',None)
+            if close: close()
     def read(self):
         with self.lock: return self.payload
     def close(self):
@@ -138,9 +142,17 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--port',type=int,default=8769); p.add_argument('--cameras',type=int,choices=(2,3,4),default=4)
     p.add_argument('--calibration'); p.add_argument('--recording')
+    p.add_argument('--video'); p.add_argument('--model-root',default='.local-models/zoo')
+    p.add_argument('--video-mode',choices=('verified','async'),default='verified')
+    p.add_argument('--video-limit',type=int,default=1800)
+    p.add_argument('--video-rate',type=float,default=1.,help='offline playback rate, 0.1–1; nominal video timestamps unchanged')
     a=p.parse_args()
     if bool(a.calibration)!=bool(a.recording): p.error('replay requires calibration and recording')
-    source=ReplaySource(a.calibration,a.recording) if a.recording else SyntheticSource(a.cameras)
+    if a.video and a.recording: p.error('choose video or metric replay')
+    if a.video:
+        from video_preview import VideoSource
+        source=VideoSource(a.video,model_root=a.model_root,mode=a.video_mode,limit=a.video_limit,playback_rate=a.video_rate)
+    else: source=ReplaySource(a.calibration,a.recording) if a.recording else SyntheticSource(a.cameras)
     publisher=Publisher(source); server=server_for(publisher,a.port)
     publisher.thread.start()
     print(f'OpticalTrack preview: http://127.0.0.1:{server.server_port} (local only)',flush=True)
