@@ -39,3 +39,7 @@ Support both Xbox 360 and Xbox One Kinect sensors as optional first-class metric
 ### First synthetic baseline (seed 42, 120 frames, 2,040 joints per configuration)
 
 See `synthetic-baseline.json` for reproducible metrics. With three cameras, RGB-only yielded 86.42% coverage, 0.72 cm median and 1.42 cm P95 error. Adding depth with fixed blending yielded 91.27%, 0.83 cm and 1.82 cm; RGB-first depth fallback yielded 91.27%, 0.73 cm and 1.63 cm. Prefer evaluating fallback rather than assuming depth improves well-conditioned triangulation. Large worst-case errors remain (35.37 cm for these three-camera configurations; 91.77 cm for single depth). A temporal/skeletal gate is high priority before any VR integration. Single seed, ideal calibration and synthetic detector observations only; not a real Kinect performance claim. The strict timestamp gate intentionally rejects the 20 ms inter-camera-skew scenario. No physical capture, markerless detector or VR output has been tested.
+
+## Learned components
+
+See [MODEL_ADAPTERS.md](MODEL_ADAPTERS.md) for optional local CV and trained inference insertion points, experimental reliability filtering and relative depth calibration. Inferred and predicted measurements remain distinct from metric observations.
