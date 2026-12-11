@@ -1,0 +1,87 @@
+{
+  "smooth": {
+    "fixed3": {
+      "coverage": 0.9065656565656566,
+      "p95_px": 6.100819031429344,
+      "gross_over_20px": 0,
+      "mean_ms": 31.052899624999995,
+      "p95_ms": 85.57397635000001,
+      "detector_calls": 25,
+      "reasons": {
+        "pending_confirmation": 1,
+        "corroborated": 24,
+        "propagated": 47
+      }
+    },
+    "fixed5": {
+      "coverage": 0.9065656565656566,
+      "p95_px": 6.75902095843721,
+      "gross_over_20px": 0,
+      "mean_ms": 22.32973338888889,
+      "p95_ms": 82.4661956,
+      "detector_calls": 16,
+      "reasons": {
+        "pending_confirmation": 1,
+        "corroborated": 15,
+        "propagated": 56
+      }
+    },
+    "adaptive5": {
+      "coverage": 0.9065656565656566,
+      "p95_px": 6.75902095843721,
+      "gross_over_20px": 0,
+      "mean_ms": 22.413906236111107,
+      "p95_ms": 83.9171554,
+      "detector_calls": 16,
+      "reasons": {
+        "pending_confirmation": 1,
+        "corroborated": 15,
+        "propagated": 56
+      }
+    }
+  },
+  "stress": {
+    "fixed3": {
+      "coverage": 0.7239057239057239,
+      "p95_px": 6.869282143101564,
+      "gross_over_20px": 3,
+      "mean_ms": 33.25611066666667,
+      "p95_ms": 80.3387609,
+      "detector_calls": 29,
+      "reasons": {
+        "pending_confirmation": 2,
+        "corroborated": 23,
+        "propagated": 43,
+        "disagreement": 4
+      }
+    },
+    "fixed5": {
+      "coverage": 0.7226430976430976,
+      "p95_px": 7.189483750048017,
+      "gross_over_20px": 4,
+      "mean_ms": 24.543511041666665,
+      "p95_ms": 81.5507866,
+      "detector_calls": 19,
+      "reasons": {
+        "pending_confirmation": 1,
+        "corroborated": 14,
+        "propagated": 53,
+        "disagreement": 4
+      }
+    },
+    "adaptive5": {
+      "coverage": 0.7234848484848485,
+      "p95_px": 7.221138898758064,
+      "gross_over_20px": 15,
+      "mean_ms": 47.23887188888889,
+      "p95_ms": 87.48849,
+      "detector_calls": 41,
+      "reasons": {
+        "pending_confirmation": 2,
+        "corroborated": 34,
+        "propagated": 31,
+        "disagreement": 5
+      }
+    }
+  }
+}

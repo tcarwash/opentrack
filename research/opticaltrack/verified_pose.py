@@ -30,11 +30,12 @@ def checked_flow(a,b,points,*,min_correlation=.60):
 
 
 class VerifiedPose:
-    def __init__(self,detector,*,max_interval=3,max_age_s=.15,gate_px=14.,min_fraction=.55,flow=checked_flow):
+    def __init__(self,detector,*,max_interval=3,max_age_s=.15,gate_px=14.,min_fraction=.55,flow=checked_flow,adaptive=False):
         if not isinstance(max_interval,int) or max_interval<1 or not np.isfinite([max_age_s,gate_px,min_fraction]).all() or min(max_age_s,gate_px,min_fraction)<=0 or min_fraction>1:
             raise ValueError('invalid settings')
         self.detector=detector; self.flow=flow; self.interval=max_interval
         self.max_age=max_age_s; self.gate=gate_px; self.min_fraction=min_fraction
+        self.adaptive=bool(adaptive)
         self.previous=None; self.points=np.full((33,2),np.nan); self.valid=np.zeros(33,bool)
         self.last_time=None; self.last_detection=None; self.frames_since=0; self.detector_calls=0
         self.confirmed=False; self.anchor_count=0
@@ -75,7 +76,19 @@ class VerifiedPose:
         propagated[idx[g]]=q[g]; good[idx[g]]=True
         enough=int(good.sum())>=max(6,self.anchor_count*self.min_fraction)
         fresh=self.confirmed and t-self.last_detection<=self.max_age+1e-9
-        refresh=not fresh or self.frames_since+1>=self.interval or not enough
+        interval=self.interval
+        if self.adaptive and good.any():
+            # These are heuristic image-space risk signals, not anatomical
+            # confidence. A large displacement can be legitimate motion.
+            fraction=good.sum()/max(1,self.anchor_count)
+            delta=q[g]-self.points[idx[g]]
+            median_motion=float(np.median(np.linalg.norm(delta,axis=1)))
+            dispersion=float(np.median(np.linalg.norm(delta-np.median(delta,axis=0),axis=1)))
+            if fraction<.75 or median_motion>12 or dispersion>5:
+                interval=1
+            elif fraction<.9 or median_motion>5 or dispersion>2:
+                interval=min(interval,3)
+        refresh=not fresh or self.frames_since+1>=interval or not enough
         if not refresh:
             self._store(rgb,propagated,good); self.frames_since+=1
             return self._output(t,'flow','propagated')
