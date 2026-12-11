@@ -1,0 +1,82 @@
+{
+  "smooth": {
+    "baseline": {
+      "coverage": 0.9954545454545455,
+      "mean_ms": 25.6159659,
+      "p95_ms": 80.13645964999999,
+      "p95_px": 5.98802109006507,
+      "gross": 0,
+      "max_px": 12.793726084170903,
+      "kinds": {
+        "detector": 20,
+        "flow": 40
+      },
+      "reasons": {
+        "acquire": 1,
+        "propagated": 40,
+        "scheduled": 19
+      },
+      "detector_calls": 20
+    },
+    "verified": {
+      "coverage": 0.9252525252525252,
+      "mean_ms": 35.63534848333333,
+      "p95_ms": 110.68974429999999,
+      "p95_px": 6.221929287346542,
+      "gross": 0,
+      "max_px": 13.887621393868082,
+      "kinds": {
+        "unavailable": 1,
+        "detector": 20,
+        "flow": 39
+      },
+      "reasons": {
+        "pending_confirmation": 1,
+        "corroborated": 20,
+        "propagated": 39
+      },
+      "detector_calls": 21
+    }
+  },
+  "stress": {
+    "baseline": {
+      "coverage": 0.9777777777777777,
+      "mean_ms": 25.373565983333336,
+      "p95_ms": 73.28196515,
+      "p95_px": 62.58720503691548,
+      "gross": 143,
+      "max_px": 315.7635284252736,
+      "kinds": {
+        "detector": 21,
+        "flow": 39
+      },
+      "reasons": {
+        "acquire": 1,
+        "propagated": 39,
+        "scheduled": 19,
+        "flow_loss": 1
+      },
+      "detector_calls": 21
+    },
+    "verified": {
+      "coverage": 0.7727272727272727,
+      "mean_ms": 36.73877491666667,
+      "p95_ms": 82.83227914999998,
+      "p95_px": 10.99685184919428,
+      "gross": 60,
+      "max_px": 258.2752294692143,
+      "kinds": {
+        "unavailable": 6,
+        "detector": 20,
+        "flow": 34
+      },
+      "reasons": {
+        "pending_confirmation": 1,
+        "corroborated": 20,
+        "propagated": 34,
+        "disagreement": 5
+      },
+      "detector_calls": 26
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "seeds": [
+    1401,
+    1402,
+    1403
+  ],
+  "baseline": {
+    "n": 1245,
+    "median_cm": 1.8316672590303087,
+    "p95_cm": 6.040795030755337,
+    "gross": 29,
+    "max_cm": 26.74766945290743
+  },
+  "candidate": {
+    "n": 1245,
+    "median_cm": 1.6017134003820048,
+    "p95_cm": 5.636978850878309,
+    "gross": 28,
+    "max_cm": 26.35185353711829
+  },
+  "adjusted_subset_baseline": {
+    "n": 857,
+    "median_cm": 1.8482156791250703,
+    "p95_cm": 6.744388149157254,
+    "gross": 21,
+    "max_cm": 26.74766945290743
+  },
+  "adjusted_subset_candidate": {
+    "n": 857,
+    "median_cm": 1.493766490297472,
+    "p95_cm": 6.337180554960387,
+    "gross": 20,
+    "max_cm": 26.35185353711829
+  },
+  "anchor_counts": {
+    "2": 363,
+    "1": 494
+  },
+  "note": "Prediction-only paired metrics; no new observations or coverage; synthetic rigid segments and same simulator family."
+}
