@@ -1,0 +1,206 @@
+[
+  {
+    "cameras": 1,
+    "depth_cameras": [],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.0,
+    "median_error_cm": null,
+    "p95_error_cm": null,
+    "max_error_cm": null,
+    "observations": {},
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 1,
+    "depth_cameras": [
+      0
+    ],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.8754901960784314,
+    "median_error_cm": 2.0321418636967965,
+    "p95_error_cm": 43.38735445327557,
+    "max_error_cm": 91.77276172977126,
+    "observations": {
+      "depth": 1786
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 2,
+    "depth_cameras": [],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.7313725490196078,
+    "median_error_cm": 0.8617572493200739,
+    "p95_error_cm": 1.7728200888238592,
+    "max_error_cm": 47.11815724348253,
+    "observations": {
+      "triangulated": 1492
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 3,
+    "depth_cameras": [],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.8642156862745098,
+    "median_error_cm": 0.715421484178861,
+    "p95_error_cm": 1.4152061806124943,
+    "max_error_cm": 35.36911531094529,
+    "observations": {
+      "triangulated": 1763
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 4,
+    "depth_cameras": [],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.9519607843137254,
+    "median_error_cm": 0.6273954262248523,
+    "p95_error_cm": 1.2854163718808398,
+    "max_error_cm": 19.81189686721189,
+    "observations": {
+      "triangulated": 1942
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 2,
+    "depth_cameras": [
+      0
+    ],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.8362745098039216,
+    "median_error_cm": 0.9793752545558538,
+    "p95_error_cm": 2.836771473339133,
+    "max_error_cm": 66.99084815408051,
+    "observations": {
+      "depth": 214,
+      "rgbd_fused": 779,
+      "triangulated": 713
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 3,
+    "depth_cameras": [
+      0
+    ],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.9127450980392157,
+    "median_error_cm": 0.8257194666270448,
+    "p95_error_cm": 1.8239742829770398,
+    "max_error_cm": 35.36911531094529,
+    "observations": {
+      "rgbd_fused": 949,
+      "triangulated": 814,
+      "depth": 99
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 3,
+    "depth_cameras": [
+      0,
+      1
+    ],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.9137254901960784,
+    "median_error_cm": 0.8429400345301313,
+    "p95_error_cm": 1.7753502926432092,
+    "max_error_cm": 35.36911531094529,
+    "observations": {
+      "rgbd_fused": 1358,
+      "triangulated": 405,
+      "depth": 101
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 3,
+    "depth_cameras": [],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.0,
+    "median_error_cm": null,
+    "p95_error_cm": null,
+    "max_error_cm": null,
+    "observations": {},
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.02,
+    "depth_blend": 0.5
+  },
+  {
+    "cameras": 3,
+    "depth_cameras": [
+      0
+    ],
+    "frames": 120,
+    "seed": 42,
+    "coverage": 0.9127450980392157,
+    "median_error_cm": 0.7312347551026271,
+    "p95_error_cm": 1.6311539349716135,
+    "max_error_cm": 35.36911531094529,
+    "observations": {
+      "triangulated": 1763,
+      "depth": 99
+    },
+    "noise_px": 1.2,
+    "depth_noise_m": 0.025,
+    "dropout": 0.12,
+    "outlier": 0.03,
+    "skew_s": 0.0,
+    "depth_blend": 0.0
+  }
+]

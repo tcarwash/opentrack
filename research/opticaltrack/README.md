@@ -26,3 +26,16 @@ Measure metric joint error, rigid pose error, effective end-to-end latency and j
 ## RGB-D and Kinect support
 
 Support both Xbox 360 and Xbox One Kinect sensors as optional first-class metric depth sources, including mixed webcam/Kinect rigs. See [Kinect and RGB-D roadmap](KINECT.md) for backend, calibration, interference, skeletal fusion and standalone/Rift S acceptance milestones.
+
+## Offline milestone: calibrated RGB/RGB-D skeleton observations
+
+- `spatial.py`: calibrated camera intrinsics/extrinsics, metric optical-axis depth back-projection, RGB triangulation and conservative depth fusion/fallback. Input must already be registered, undistorted, timestamp-aligned and associated to the same person/joint. A single RGB view does not produce measured metric depth. Single RGB-D can produce an uncorroborated depth measurement; depth discontinuities and false keypoints still require robust gating.
+- `simulate.py`: deterministic 17-joint moving skeleton with configurable Gaussian pixel/depth noise, random missing observations and gross errors, plus capture skew. This is an observation-level simulator, not rendering or neural detector validation. The same RGB random sequence is used when comparing depth variants of the same rig. Results compare a fixed depth blend and RGB-first fallback; neither is a calibrated covariance estimator.
+- `capture.py`: bounded RGB capture smoke-test adapter using FFmpeg, defaults to synthetic test pattern. Explicit V4L2 device selection only. Records host arrival time, not exposure time; not suitable for precise camera synchronization. No body detector is connected yet.
+- Reproduce: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s research/opticaltrack -p 'test_*.py' -v`; `python3 research/opticaltrack/simulate.py --frames 120`; `python3 research/opticaltrack/capture.py --frames 30`.
+- Physical test when a webcam is available: identify the correct capture-capable /dev/video node, verify advertised modes, then run `python3 research/opticaltrack/capture.py --device /dev/videoN --frames 30` with compatible width/height/FPS. Device permissions and actual streaming remain unverified. Do not start VR output.
+- Next: paired multi-seed and held-out tests, temporal/skeletal outlier rejection, recorded observation replay, local pose detector and per-camera calibration, then synchronized actual capture. The synthetic errors are not expected real-world performance.
+
+### First synthetic baseline (seed 42, 120 frames, 2,040 joints per configuration)
+
+See `synthetic-baseline.json` for reproducible metrics. With three cameras, RGB-only yielded 86.42% coverage, 0.72 cm median and 1.42 cm P95 error. Adding depth with fixed blending yielded 91.27%, 0.83 cm and 1.82 cm; RGB-first depth fallback yielded 91.27%, 0.73 cm and 1.63 cm. Prefer evaluating fallback rather than assuming depth improves well-conditioned triangulation. Large worst-case errors remain (35.37 cm for these three-camera configurations; 91.77 cm for single depth). A temporal/skeletal gate is high priority before any VR integration. Single seed, ideal calibration and synthetic detector observations only; not a real Kinect performance claim. The strict timestamp gate intentionally rejects the 20 ms inter-camera-skew scenario. No physical capture, markerless detector or VR output has been tested.
