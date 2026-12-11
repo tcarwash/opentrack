@@ -12,6 +12,7 @@ from zoo_pose import ZooPose, LANDMARKS
 from verified_pose import VerifiedPose
 from async_inference import LatestInference
 from async_pose import AsyncPose
+from relative_preview import RelativeDetector,relative_points
 
 IMAGE_EDGES=(
  ('nose','shoulder_midpoint'),('shoulder_midpoint','hip_midpoint'),
@@ -50,6 +51,7 @@ class VideoSource:
             fps=float(cap.get(cv2.CAP_PROP_FPS))
             if not np.isfinite(fps) or not 10<=fps<=60:
                 raise ValueError('video needs declared 10–60 FPS; constant frame rate assumed')
+            relative=None
             if self.mode=='async':
                 # Load model before starting the paced clock. The worker owns
                 # all subsequent inference; do not change video timestamps.
@@ -57,7 +59,8 @@ class VideoSource:
                 worker=LatestInference(lambda:model)
                 tracker=AsyncPose(worker,max_age_s=.22,max_gap_s=max(.075,1.5/fps))
             else:
-                tracker=VerifiedPose(self.factory(),max_interval=3,max_age_s=.22)
+                relative=RelativeDetector(self.factory())
+                tracker=VerifiedPose(relative,max_interval=3,max_age_s=.22)
             origin=time.monotonic()
             for i in range(self.limit):
                 ok,bgr=cap.read()
@@ -72,7 +75,9 @@ class VideoSource:
                     scale=min(640/w,480/h)
                     bgr=cv2.resize(bgr,(max(1,round(w*scale)),max(1,round(h*scale))))
                 rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB);h,w=rgb.shape[:2]
+                if relative:relative.clear()
                 track=tracker.update(rgb,t);points=named_points(track)
+                inferred=relative_points(relative.latest,track) if relative else {}
                 ok,jpeg=cv2.imencode('.jpg',bgr,[cv2.IMWRITE_JPEG_QUALITY,80])
                 if not ok: raise RuntimeError('preview encoding failed')
                 yield {'mode':'video','sequence':i,'capture_s':t,'calibration_id':None,
@@ -80,7 +85,8 @@ class VideoSource:
                     'cameras':[{'id':'video0','capture_s':t,'uncertainty_s':None,'landmarks':points,
                         'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode('ascii'),
                         'landmark_kind':track.kind,'image_edges':IMAGE_EDGES}],
-                    'observations':{},'tracks':{},'edges':[],
+                    'observations':{},'tracks':{},'edges':IMAGE_EDGES,
+                    'relative_body':inferred,
                     'image_track':{'kind':track.kind,'reason':track.reason,
                         'detector_age_s':track.detector_age_s,'count':len(points),'mode':self.mode,'playback_rate':self.rate},
                     'processing_ms':(time.perf_counter()-tick)*1000,'vr_output':False,

@@ -10,6 +10,7 @@ import numpy as np
 from zoo_pose import ZooPose
 from verified_pose import VerifiedPose
 from video_preview import named_points,IMAGE_EDGES
+from relative_preview import RelativeDetector,relative_points
 
 DEVICE=re.compile(r'^/dev/video[0-9]+$')
 def list_devices():
@@ -33,7 +34,7 @@ class WebcamSource:
     def __iter__(self):
         import cv2
         cv2.setNumThreads(2)
-        tracker=VerifiedPose(ZooPose(self.root))
+        relative=RelativeDetector(ZooPose(self.root));tracker=VerifiedPose(relative)
         cap=cv2.VideoCapture(self.device,cv2.CAP_V4L2)
         try:
             if not cap.isOpened():raise RuntimeError('unable to open selected webcam')
@@ -47,7 +48,8 @@ class WebcamSource:
                 scale=min(1.,640/w,480/h)
                 if scale<1:bgr=cv2.resize(bgr,(round(w*scale),round(h*scale)))
                 h,w=bgr.shape[:2];rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
-                track=tracker.update(rgb,t);points=named_points(track)
+                relative.clear();track=tracker.update(rgb,t);points=named_points(track)
+                inferred=relative_points(relative.latest,track)
                 ok,jpeg=cv2.imencode('.jpg',bgr)
                 if not ok:raise RuntimeError('JPEG failure')
                 yield {'mode':'webcam','sequence':i,'capture_s':t,'calibration_id':None,
@@ -55,7 +57,7 @@ class WebcamSource:
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
                       'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode(),
                       'landmark_kind':track.kind,'image_edges':IMAGE_EDGES}],
-                  'observations':{},'tracks':{},'edges':[],'vr_output':False,
+                  'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':track.kind,'reason':track.reason,'count':len(points),
                      'mode':'verified','detector_age_s':track.detector_age_s},
                   'processing_ms':(time.perf_counter()-tick)*1000,

@@ -65,3 +65,23 @@ List Linux camera nodes without opening them: `preview.py --list-cameras`. To ex
 Offsets/uncertainty must be externally established; the manifest is a declaration, not synchronization proof. Same-index grouping only, no automatic offset correction for whole-frame differences. Each frame is detected sequentially; calibrated pairwise compatibility selects the largest mutually compatible group containing the anchor, abstaining on tied alternatives. This is single-subject geometry gating, not true multi-person identity association. No flow-derived landmarks or inferred monocular depth are accepted as metric observations here.
 
 Encoded synthetic color-target test: 12 three-camera frames, four injected incompatible camera-2 groups correctly rejected in both codecs. Lossless FFV1: 168 limb positions, P95 3.11 mm. Lossy MJPEG: 151 positions, P95 119.71 mm; fails accuracy target due to color-centroid fixture corruption (not a neural model benchmark). See multi-video-baseline.json. Real multiview neural reconstruction, identity tracking and hardware timing remain unverified.
+
+## Guided calibration, separate anatomy and inferred body layers
+
+Create a local survey template:
+```sh
+.local-models/venv/bin/python calibration_wizard.py template survey.json
+```
+Follow the printed steps; supply measured marker centers, unit right/up axes, actual black-square side lengths, known intrinsics/distortion and one saved image per camera. Use distinct noncoplanar fit and holdout marker groups. Then:
+```sh
+.local-models/venv/bin/python calibration_wizard.py fit survey.json --output room-cal.json --report room-report.json
+```
+A calibration is created only if every camera passes holdout validation; missing targets are reported and erroneous holdout geometry is rejected. CLI-guided workflow, not a graphical wizard or intrinsic-calibration estimator. Physical survey, lens intrinsics and hardware exposure timing still require independent validation.
+
+Add `--anatomy` to synthetic, metric replay or calibrated multi-video preview. The optional layer collects 30 sufficiently corroborated frames, freezes personalized segment priors, and displays soft constraints separately in purple. Never feeds adjustments back into raw observations, temporal history, metric replay or external transport. Fewer than three cameras cannot calibrate these priors. A session needs one person and stable calibration; no automatic identity-change reset. Inferred body-relative layer is available in verified single-video/webcam mode only, when a current-frame neural result is corroborated. Root centered on hip midpoint, displayed with image-aligned Y-up convention, not a room-calibrated position; units and accuracy not independently validated. Flow frames and asynchronous mode do not fabricate missing body-relative depth.
+
+## Opt-in recording controls
+
+Create an existing local directory and launch with `--record-dir /path/to/directory`. Start/stop diagnostic recording from the preview toolbar. The default remains recording disabled. Files are exclusive-created with generated names; maximum 18,000 frames or 128 MiB per session. Diagnostic JSONL preserves source mode, calibration, timing, camera landmark coordinates, raw observations, predictions, inferred and constrained layers. JPEG image payloads are removed. This is a diagnostic format, not the metric-only replay schema; no direct diagnostic replay importer yet. Data stays local; the output directory may contain sensitive body tracking information. Loopback HTTP checks Host, same Origin and per-server token for controls, and does not permit arbitrary client file paths. No authentication for untrusted users on the same host; do not proxy publicly. Source completion and shutdown stop active recordings.
+
+Integrated offline acceptance test (`integration_experiment.py`): 33 diagnostic frames recorded, incorrect control token rejected, no raw image payloads, 18 segment priors and 17 separately constrained/raw joints. Real neural detector on a 12-frame encoded transformed photograph produced four current-frame body-relative poses, up to 17 landmarks, zero metric observations. See integration-baseline.json. No physical webcam opened; GUI rendering/interactions in Chromium remain unverified due to remote Snap restrictions. HTTP controls and JavaScript syntax are verified.

@@ -12,9 +12,10 @@ from zoo_pose import ZooPose
 from association import select_views
 from preview import snapshot
 from video_preview import IMAGE_EDGES
+from anatomy_session import AnatomySession
 
 class MultiVideoSource:
-    def __init__(self,manifest,*,model_root='.local-models/zoo',limit=1800,detector_factory=None):
+    def __init__(self,manifest,*,model_root='.local-models/zoo',limit=1800,detector_factory=None,anatomy=False):
         path=Path(manifest).resolve(strict=True);self.root=path.parent
         d=json.loads(path.read_text())
         if set(d)!={'calibration','anchor','videos','clock_kind'} or d['clock_kind']!='independently_synchronized_cfr':
@@ -29,6 +30,7 @@ class MultiVideoSource:
                 raise ValueError('invalid video timing metadata')
             if not (self.root/v['path']).resolve(strict=True).is_file():raise ValueError('local video file required')
         self.factory=detector_factory or (lambda:ZooPose(model_root))
+        self.anatomy=AnatomySession() if anatomy else None
     def __iter__(self):
         import cv2
         cv2.setNumThreads(2)
@@ -76,6 +78,9 @@ class MultiVideoSource:
                 row['clock_note']='declared synchronized CFR recording; not live exposure validation'
                 row['association']={'accepted':list(selected),'rejected':sorted(set(views)-set(selected)),
                     'method':'single-subject geometric compatibility; not identity proof'}
+                row['edges']=IMAGE_EDGES
+                if self.anatomy:row['constrained'],row['anatomy']=self.anatomy.update(f.observations)
+                row['processing_ms']=(time.perf_counter()-tick)*1000
                 yield row
         finally:
             for cap in caps.values():cap.release()

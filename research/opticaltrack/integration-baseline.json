@@ -1,0 +1,17 @@
+{
+  "standalone": {
+    "recorded_frames": 33,
+    "unauthorized_control_rejected": true,
+    "raw_images_recorded": false,
+    "anatomy_segments": 18,
+    "raw_joints": 17,
+    "constrained_joints": 17
+  },
+  "monocular": {
+    "frames": 12,
+    "fresh_inferred_pose_frames": 4,
+    "max_inferred_landmarks": 17,
+    "metric_observations": 0,
+    "note": "real neural backend on encoded transformed photograph; no absolute accuracy claim"
+  }
+}

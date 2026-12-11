@@ -4,13 +4,14 @@
 *{box-sizing:border-box}body{margin:0;background:#11181e;color:#e4edf2;font:14px system-ui}main{max-width:1480px;margin:auto;padding:20px}header,.toolbar,.stats,.panelhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}h1{font-size:23px;margin:0}h2{font-size:14px;margin:0}small,.muted{color:#9aafba}button,select{font:inherit;background:#263741;border:1px solid #49616d;border-radius:6px;color:#e4edf2;padding:7px 11px}button:focus-visible,select:focus-visible{outline:2px solid #57d2bf}button:hover{background:#344b56}.status{padding:6px 10px;border:1px solid #49616d;border-radius:6px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0}.stat,.panel{background:#19252e;border:1px solid #32444e;border-radius:9px;padding:12px}.value{font-size:24px;font-variant-numeric:tabular-nums;margin-top:4px}.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}.panelhead{justify-content:space-between;margin-bottom:10px}#scene{width:100%;height:clamp(340px,58vh,650px);display:block;touch-action:none;background:#101b22;border-radius:6px}.cameras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cam{border:1px solid #344953;border-radius:6px;overflow:hidden;background:#101b22}.cam canvas{width:100%;aspect-ratio:4/3;display:block}.caminfo{padding:8px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px}.good{color:#57d2bf}.warn{color:#f4b86a}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px}.cal{margin-top:12px;overflow-wrap:anywhere}footer{margin-top:14px}.mono{font:12px ui-monospace,monospace}@media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:420px){main{padding:10px}.cameras{grid-template-columns:1fr}}
 </style></head><body><main>
 <header><div><h1>OpticalTrack <span class="muted">/ spatial preview</span></h1><small>Standalone research workbench</small></div><span class="status" id="state" role="status">Connecting…</span></header>
-<div class="toolbar"><button id="pause">Freeze display</button><button id="reset">Reset orbit</button><label>Layer <select id="layer"><option value="tracks">Tracked joints</option><option value="observations">Raw triangulated positions</option></select></label><label><input id="labels" type="checkbox"> Joint labels</label></div>
+<div class="toolbar"><button id="pause">Freeze display</button><button id="reset">Reset orbit</button><button id="record" disabled>Record diagnostics</button><small id="recordstate">Recording disabled</small><label>Layer <select id="layer"><option value="tracks">Tracked joints</option><option value="observations">Raw triangulated positions</option><option value="constrained">Anatomical overlay</option><option value="relative_body">Inferred body-relative</option></select></label><label><input id="labels" type="checkbox"> Joint labels</label></div>
 <section class="stats"><div class="stat"><small>Metric observations</small><div class="value" id="obs">—</div></div><div class="stat"><small>Predicted joints</small><div class="value" id="pred">—</div></div><div class="stat"><small>Matched cameras</small><div class="value" id="matched">—</div></div><div class="stat"><small>Processing per group</small><div class="value" id="ms">—</div></div></section>
-<div class="layout"><section class="panel"><div class="panelhead"><h2>Room-space skeleton</h2><small id="stamp">—</small></div><canvas id="scene" aria-label="Interactive 3D skeleton preview"></canvas><div class="legend"><span class="good">● Observation</span><span class="warn">● Prediction</span><span class="muted">Missing omitted · drag to orbit</span></div></section>
-<section class="panel"><div class="panelhead"><h2>Camera previews</h2><small id="source">—</small></div><div id="cams" class="cameras"></div><div class="cal"><small>Calibration fingerprint</small><div id="cal" class="mono">—</div><small id="calmode">—</small></div></section></div>
+<div class="layout"><section class="panel"><div class="panelhead"><h2>Room-space skeleton</h2><small id="stamp">—</small></div><canvas id="scene" aria-label="Interactive 3D skeleton preview"></canvas><div class="legend"><span class="good">● Observation</span><span class="warn">● Prediction</span><span style="color:#b6a0ef">● Inferred / constrained</span><span class="muted">Missing omitted · drag to orbit</span></div></section>
+<section class="panel"><div class="panelhead"><h2>Camera previews</h2><small id="source">—</small></div><div id="cams" class="cameras"></div><div class="cal"><small>Calibration fingerprint</small><div id="cal" class="mono">—</div><small id="calmode">—</small><div><small id="anatomy">Anatomy overlay disabled</small></div></div></section></div>
 <footer class="muted">Local preview only. Physical capture only with explicit webcam selection. No VR output. Metric replay contains reconstructed positions, not camera recordings. Video overlays are 2D only; amber indicates propagated image landmarks.</footer></main>
 <script>
 'use strict';
+const recordingToken='__RECORD_TOKEN__';let recording=false;
 const $=id=>document.getElementById(id), c=$('scene'), ctx=c.getContext('2d');
 let current=null, frozen=false, yaw=.45, pitch=.16, drag=null, lastSequence=-1, lastSeen=0, cards=new Map(), busy=false;
 function set(id,value){$(id).textContent=value;}
@@ -18,15 +19,16 @@ function draw(){
  const b=c.getBoundingClientRect(),dpr=devicePixelRatio||1,w=b.width,h=b.height;
  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const scale=Math.min(w,h)*.43;
- const proj=p=>{let x=p[0],y=p[1]-.85,z=p[2],a=x*Math.cos(yaw)-z*Math.sin(yaw),q=x*Math.sin(yaw)+z*Math.cos(yaw);return [w/2+a*scale,h/2-(y*Math.cos(pitch)-q*Math.sin(pitch))*scale];};
+ const relative=$('layer').value==='relative_body';const scale=Math.min(w,h)*.43;
+ const proj=p=>{let x=p[0],y=p[1]-(relative?0:.85),z=p[2],a=x*Math.cos(yaw)-z*Math.sin(yaw),q=x*Math.sin(yaw)+z*Math.cos(yaw);return [w/2+a*scale,h/2-(y*Math.cos(pitch)-q*Math.sin(pitch))*scale];};
  function line(a,b,color,width=1,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(...proj(a));ctx.lineTo(...proj(b));ctx.stroke();ctx.setLineDash([]);}
- for(let i=-5;i<=5;i++){let v=i*.25;line([v,0,-1.25],[v,0,1.25],'#2a3d47');line([-1.25,0,v],[1.25,0,v],'#2a3d47');}
+ if(!relative)for(let i=-5;i<=5;i++){let v=i*.25;line([v,0,-1.25],[v,0,1.25],'#2a3d47');line([-1.25,0,v],[1.25,0,v],'#2a3d47');}
  if(!current||!current.tracks)return;
- if(['video','webcam'].includes(current.mode)){ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText('2D video tracking — metric room pose unavailable',w/2,h/2);ctx.textAlign='start';return;}
- const j=current[$('layer').value];
- for(const [a,b] of current.edges){if(j[a]&&j[b]){const p=j[a].kind==='prediction'||j[b].kind==='prediction';line(j[a].p,j[b].p,p?'#f4b86a':'#57d2bf',3,p?[4,4]:[]);}}
- for(const [n,v] of Object.entries(j)){const [x,y]=proj(v.p);ctx.fillStyle=v.kind==='prediction'?'#f4b86a':'#57d2bf';ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();if($('labels').checked){ctx.font='10px system-ui';ctx.fillText(n,x+6,y-5);}}
+ if(['video','webcam'].includes(current.mode)&&(!relative||!Object.keys(current.relative_body||{}).length)){ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText(relative?'Current-frame inferred pose unavailable':'2D video tracking — metric room pose unavailable',w/2,h/2);ctx.textAlign='start';return;}
+ const j=current[$('layer').value]||{};
+ if(!Object.keys(j).length){ctx.fillStyle='#9aafba';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Selected layer unavailable',w/2,h/2);ctx.textAlign='start';}
+ for(const [a,b] of current.edges){if(j[a]&&j[b]){const p=j[a].kind==='prediction'||j[b].kind==='prediction';line(j[a].p,j[b].p,(relative||$('layer').value==='constrained')?'#b6a0ef':p?'#f4b86a':'#57d2bf',3,p?[4,4]:[]);}}
+ for(const [n,v] of Object.entries(j)){const [x,y]=proj(v.p);ctx.fillStyle=v.kind==='inferred'||v.kind==='constrained'?'#b6a0ef':v.kind==='prediction'?'#f4b86a':'#57d2bf';ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();if($('labels').checked){ctx.font='10px system-ui';ctx.fillText(n,x+6,y-5);}}
 }
 function updateCameras(s){
  for(const cam of s.cameras){
@@ -45,8 +47,12 @@ function show(s){
  set('obs',Object.keys(s.observations).length);set('pred',Object.values(s.tracks).filter(x=>x.kind==='prediction').length);
  set('matched',s.matched===null?'—':s.matched.length+'/'+s.camera_count);set('ms',s.processing_ms.toFixed(1)+' ms');set('stamp','Frame '+s.sequence+' · '+s.capture_s.toFixed(2)+' s · '+s.clock_note);
  set('source',s.mode==='synthetic'?'Rendered targets':['video','webcam'].includes(s.mode)?s.mode+' · '+s.image_track.count+' 2D points':s.mode==='multi_video'?'Calibrated video group':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
+ set('anatomy',s.anatomy?'Anatomy: '+s.anatomy.state+' · '+s.anatomy.collected+'/'+s.anatomy.required+' calibration frames · '+s.anatomy.segments+' segments':'Anatomy overlay disabled');
+ if(['video','webcam'].includes(s.mode)&&lastSequence===0)$('layer').value='relative_body';
  updateCameras(s);draw();
 }
+async function recordStatus(){try{const r=await fetch('/record-status',{cache:'no-store'});const d=await r.json();recording=d.state==='recording';$('record').disabled=!d.enabled;$('record').textContent=recording?'Stop recording':'Record diagnostics';set('recordstate',d.enabled?d.state+' · '+d.frames+' frames'+(d.file?' · '+d.file:''):'Recording disabled');}catch(e){$('record').disabled=true;}}
+$('record').onclick=async()=>{try{const r=await fetch(recording?'/record-stop':'/record-start',{method:'POST',headers:{'X-OpticalTrack-Token':recordingToken}});if(!r.ok)throw Error('Recording unavailable');await recordStatus();}catch(e){set('recordstate',e.message);}};
 async function poll(){
  if(busy)return;busy=true;
  try{const r=await fetch('/snapshot',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const s=await r.json();
@@ -62,5 +68,5 @@ $('pause').onclick=()=>{frozen=!frozen;$('pause').textContent=frozen?'Resume dis
 $('reset').onclick=()=>{yaw=.45;pitch=.16;draw();};$('layer').onchange=draw;$('labels').onchange=draw;
 c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);};
 c.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.008;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw();};
-c.onpointerup=c.onpointercancel=()=>{drag=null;};addEventListener('resize',draw);draw();poll();setInterval(poll,200);
+c.onpointerup=c.onpointercancel=()=>{drag=null;};addEventListener('resize',draw);draw();poll();setInterval(poll,200);recordStatus();setInterval(recordStatus,1000);
 </script></body></html>

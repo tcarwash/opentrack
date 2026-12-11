@@ -64,3 +64,5 @@ See MODEL_ADAPTERS.md for the image-level hybrid detector/flow benchmark and the
 ## Standalone offline pipeline
 
 See [STANDALONE.md](STANDALONE.md) for the camera calibration, clock matching, rendered multi-camera demo, metric reconstruction and replay integration.
+
+The local browser preview now supports rendered targets, metric replay, local single-camera video, explicitly selected Linux webcam (untested on hardware), and synchronized calibrated multi-video groups. Optional anatomical and inferred body-relative layers remain separate from observations. See STANDALONE.md for the survey CLI, recording controls and reproducible integration tests.

@@ -7,6 +7,7 @@ is atomic; the producer does not block on slow browser clients.
 import argparse
 import base64
 import json
+import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Event, Lock, Thread
@@ -21,6 +22,7 @@ from simulate import rig
 from skeleton_prior import EDGES
 from standalone_demo import palette,render,detect
 from temporal import TemporalTracker
+from anatomy_session import AnatomySession
 
 MAX_REPLAY_FRAMES=18000
 
@@ -37,11 +39,12 @@ def snapshot(frame,calibration,sequence,mode,cameras,processing_ms):
         'clock_note':'simulated 30 Hz capture; preview may run slower' if mode=='synthetic' else 'recorded session-relative capture time'}
 
 class SyntheticSource:
-    def __init__(self,count=4):
+    def __init__(self,count=4,anatomy=False):
         import cv2
         cv2.setNumThreads(2)
         self.cal=Calibration([CalibratedCamera(c,640,480) for c in rig(count)])
         self.pipeline=Pipeline(self.cal,'cam0')
+        self.anatomy=AnatomySession() if anatomy else None
         self.colors=palette(articulated_pose(0).keys()); self.rng=np.random.default_rng(3301)
     def __iter__(self):
         import cv2
@@ -63,12 +66,16 @@ class SyntheticSource:
                     'width':c.width,'height':c.height,
                     'jpeg':base64.b64encode(jpeg).decode('ascii')})
             result=self.pipeline.step()
-            yield snapshot(result,self.cal,i,'synthetic',cameras,(time.perf_counter()-tick)*1000)
+            row=snapshot(result,self.cal,i,'synthetic',cameras,(time.perf_counter()-tick)*1000)
+            if self.anatomy:row['constrained'],row['anatomy']=self.anatomy.update(result.observations)
+            row['processing_ms']=(time.perf_counter()-tick)*1000
+            yield row
             i+=1
 
 class ReplaySource:
-    def __init__(self,calibration_path,recording_path):
+    def __init__(self,calibration_path,recording_path,anatomy=False):
         self.cal=Calibration.load(calibration_path)
+        self.anatomy=AnatomySession() if anatomy else None
         self.frames=[]
         for t,e in read_recording(recording_path,calibration_id=self.cal.id):
             if len(self.frames)>=MAX_REPLAY_FRAMES: raise ValueError('replay too long')
@@ -86,14 +93,17 @@ class ReplaySource:
             f=PipelineFrame(t,(),e,tracker.update(t,e))
             row=snapshot(f,self.cal,i,'replay',cameras,(time.perf_counter()-tick)*1000)
             row['matched']=None
+            if self.anatomy:row['constrained'],row['anatomy']=self.anatomy.update(e)
+            row['processing_ms']=(time.perf_counter()-tick)*1000
             yield row
 
 class Publisher:
-    def __init__(self,source,*,period=.1):
-        self.source=source; self.period=period; self.lock=Lock(); self.stop=Event()
+    def __init__(self,source,*,period=.1,recorder=None):
+        self.source=source; self.period=period; self.recorder=recorder; self.lock=Lock(); self.stop=Event()
         self.payload=b'{"status":"starting"}'; self.thread=Thread(target=self.run,daemon=True)
     def publish(self,row):
         row=dict(row); row['status']='running'; row['published_monotonic_s']=time.monotonic()
+        if self.recorder:self.recorder.append(row)
         payload=json.dumps(row,separators=(',',':'),allow_nan=False).encode()
         with self.lock: self.payload=payload
     def run(self):
@@ -114,21 +124,43 @@ class Publisher:
         finally:
             close=getattr(iterator,'close',None)
             if close: close()
+            if self.recorder:self.recorder.stop()
     def read(self):
         with self.lock: return self.payload
     def close(self):
         self.stop.set()
         if self.thread.is_alive(): self.thread.join(3.)
+        if self.recorder:self.recorder.stop()
 
 def server_for(publisher,port=0):
-    page=Path(__file__).with_name('preview.html').read_bytes()
+    token=secrets.token_urlsafe(32)
+    page=Path(__file__).with_name('preview.html').read_bytes().replace(b'__RECORD_TOKEN__',token.encode())
     class Handler(BaseHTTPRequestHandler):
+        def host_ok(self):
+            return self.headers.get('Host') in (f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}')
         def do_GET(self):
-            if self.headers.get('Host') not in (f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'):
+            if not self.host_ok():
                 self.send_error(403); return
             if self.path=='/': payload,kind=page,'text/html; charset=utf-8'
             elif self.path=='/snapshot': payload,kind=publisher.read(),'application/json'
+            elif self.path=='/record-status': payload,kind=json.dumps(publisher.recorder.status() if publisher.recorder else {'enabled':False}).encode(),'application/json'
             else: self.send_error(404); return
+            self.reply(payload,kind)
+        def do_POST(self):
+            if not self.host_ok() or self.headers.get('Origin')!='http://'+self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-OpticalTrack-Token',''),token):
+                self.send_error(403);return
+            if self.headers.get('Content-Length','0')!='0' or self.headers.get('Transfer-Encoding'):
+                self.send_error(400);return
+            if not publisher.recorder or self.path not in ('/record-start','/record-stop'):
+                self.send_error(404);return
+            if self.path=='/record-start' and not publisher.thread.is_alive():
+                self.send_error(409);return
+            try:
+                status=publisher.recorder.start() if self.path=='/record-start' else publisher.recorder.stop()
+            except OSError:
+                self.send_error(500);return
+            self.reply(json.dumps(status).encode(),'application/json')
+        def reply(self,payload,kind):
             self.send_response(200); self.send_header('Content-Type',kind)
             self.send_header('Content-Length',str(len(payload)))
             self.send_header('Cache-Control','no-store')
@@ -145,6 +177,8 @@ def main():
     p.add_argument('--webcam'); p.add_argument('--list-cameras',action='store_true'); p.add_argument('--multi-video'); p.add_argument('--video'); p.add_argument('--model-root',default='.local-models/zoo')
     p.add_argument('--video-mode',choices=('verified','async'),default='verified')
     p.add_argument('--video-limit',type=int,default=1800)
+    p.add_argument('--record-dir',help='existing local directory, enables opt-in recording controls')
+    p.add_argument('--anatomy',action='store_true',help='optional separate calibrated anatomy overlay')
     p.add_argument('--video-rate',type=float,default=1.,help='offline playback rate, 0.1–1; nominal video timestamps unchanged')
     a=p.parse_args()
     if bool(a.calibration)!=bool(a.recording): p.error('replay requires calibration and recording')
@@ -157,12 +191,14 @@ def main():
         source=WebcamSource(a.webcam,model_root=a.model_root,limit=a.video_limit)
     elif a.multi_video:
         from multi_video import MultiVideoSource
-        source=MultiVideoSource(a.multi_video,model_root=a.model_root,limit=a.video_limit)
+        source=MultiVideoSource(a.multi_video,model_root=a.model_root,limit=a.video_limit,anatomy=a.anatomy)
     elif a.video:
         from video_preview import VideoSource
         source=VideoSource(a.video,model_root=a.model_root,mode=a.video_mode,limit=a.video_limit,playback_rate=a.video_rate)
-    else: source=ReplaySource(a.calibration,a.recording) if a.recording else SyntheticSource(a.cameras)
-    publisher=Publisher(source); server=server_for(publisher,a.port)
+    else: source=ReplaySource(a.calibration,a.recording,anatomy=a.anatomy) if a.recording else SyntheticSource(a.cameras,anatomy=a.anatomy)
+    from diagnostic_recording import DiagnosticRecorder
+    recorder=DiagnosticRecorder(a.record_dir) if a.record_dir else None
+    publisher=Publisher(source,recorder=recorder); server=server_for(publisher,a.port)
     publisher.thread.start()
     print(f'OpticalTrack preview: http://127.0.0.1:{server.server_port} (local only)',flush=True)
     try: server.serve_forever()
