@@ -54,7 +54,9 @@ def _load_local(path,name):
     return module
 
 class ZooPose:
-    def __init__(self,root):
+    def __init__(self,root,*,max_people=1):
+        if type(max_people) is not int or not 1<=max_people<=4:raise ValueError("max_people must be 1–4")
+        self.max_people=max_people
         root=Path(root)
         if (root/'revision.txt').read_text().strip()!=REVISION:
             raise ValueError('unverified upstream revision')
@@ -72,8 +74,8 @@ class ZooPose:
         bgr=cv2.cvtColor(check_rgb(rgb),cv2.COLOR_RGB2BGR)
         people=self.det.infer(bgr)
         out=[]
-        # Bound cost and keep multi-person association explicitly out of scope.
-        for person in people[:1]:
+        # Bound cost; associations belong to a separate downstream layer.
+        for person in people[:self.max_people]:
             r=self.pose.infer(bgr,person.copy())
             if r is None: continue
             _,screen,body,_,_,confidence=r

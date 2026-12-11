@@ -1,0 +1,31 @@
+{
+  "sequential_group_median_ms": 139.9169700453058,
+  "parallel_group_median_ms": 99.07900902908295,
+  "sequential_group_p95_ms": 238.8291388051584,
+  "parallel_group_p95_ms": 104.45319244172424,
+  "groups": 5,
+  "per_camera_counts": [
+    {
+      "a": 1,
+      "b": 1
+    },
+    {
+      "a": 1,
+      "b": 1
+    },
+    {
+      "a": 1,
+      "b": 1
+    },
+    {
+      "a": 1,
+      "b": 1
+    },
+    {
+      "a": 1,
+      "b": 1
+    }
+  ],
+  "composite_people_detected": 0,
+  "note": "Two copies of same sample image, CPU only, no decoding or geometry in timed group; composite detector smoke test."
+}

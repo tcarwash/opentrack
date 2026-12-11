@@ -24,7 +24,7 @@ function draw(){
  function line(a,b,color,width=1,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(...proj(a));ctx.lineTo(...proj(b));ctx.stroke();ctx.setLineDash([]);}
  if(!relative)for(let i=-5;i<=5;i++){let v=i*.25;line([v,0,-1.25],[v,0,1.25],'#2a3d47');line([-1.25,0,v],[1.25,0,v],'#2a3d47');}
  if(!current||!current.tracks)return;
- if(['video','webcam'].includes(current.mode)&&(!relative||!Object.keys(current.relative_body||{}).length)){ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText(relative?'Current-frame inferred pose unavailable':'2D video tracking — metric room pose unavailable',w/2,h/2);ctx.textAlign='start';return;}
+ if(['video','webcam','webcam_group'].includes(current.mode)&&(!relative||!Object.keys(current.relative_body||{}).length)){ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText(relative?'Current-frame inferred pose unavailable':'2D video tracking — metric room pose unavailable',w/2,h/2);ctx.textAlign='start';return;}
  const j=current[$('layer').value]||{};
  if(!Object.keys(j).length){ctx.fillStyle='#9aafba';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Selected layer unavailable',w/2,h/2);ctx.textAlign='start';}
  for(const [a,b] of current.edges){if(j[a]&&j[b]){const p=j[a].kind==='prediction'||j[b].kind==='prediction';line(j[a].p,j[b].p,(relative||$('layer').value==='constrained')?'#b6a0ef':p?'#f4b86a':'#57d2bf',3,p?[4,4]:[]);}}
@@ -36,9 +36,9 @@ function updateCameras(s){
   if(!card){const wrap=document.createElement('div');wrap.className='cam';const cv=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('span'),diag=document.createElement('span');info.className='caminfo';name.textContent=cam.id;info.append(name,diag);wrap.append(cv,info);$('cams').append(wrap);card={cv,diag,token:0};cards.set(cam.id,card);}
   const {cv,diag}=card;cv.width=cam.width;cv.height=cam.height;const g=cv.getContext('2d');const token=++card.token;
   const matched=s.matched===null?'group not recorded':s.matched.includes(cam.id)?'matched':'excluded';
-  diag.textContent=cam.jpeg?Object.keys(cam.landmarks).length+' landmarks · '+(cam.landmark_kind||matched):'no image recorded';
+  diag.textContent=cam.jpeg?Object.keys(cam.landmarks).length+' landmarks · '+(cam.landmark_kind||matched):(cam.source_state||'no image recorded');
   diag.className=matched==='excluded'?'warn':'muted';
-  if(!cam.jpeg){g.fillStyle='#9aafba';g.font='20px system-ui';g.textAlign='center';g.fillText('Image unavailable in replay',cv.width/2,cv.height/2);continue;}
+  if(!cam.jpeg){g.fillStyle='#9aafba';g.font='20px system-ui';g.textAlign='center';g.fillText(cam.source_state||'Image unavailable in replay',cv.width/2,cv.height/2);continue;}
   const im=new Image();im.onload=()=>{if(token!==card.token)return;g.drawImage(im,0,0);g.strokeStyle=cam.landmark_kind==='flow'?'#f4b86a':'#57d2bf';g.lineWidth=2;for(const [a,b] of cam.image_edges||[]){if(cam.landmarks[a]&&cam.landmarks[b]){g.beginPath();g.moveTo(...cam.landmarks[a]);g.lineTo(...cam.landmarks[b]);g.stroke();}}for(const p of Object.values(cam.landmarks)){g.beginPath();g.arc(p[0],p[1],7,0,Math.PI*2);g.stroke();}};im.src='data:image/jpeg;base64,'+cam.jpeg;
  }
 }
@@ -46,9 +46,10 @@ function show(s){
  current=s;lastSequence=s.sequence;lastSeen=performance.now();
  set('obs',Object.keys(s.observations).length);set('pred',Object.values(s.tracks).filter(x=>x.kind==='prediction').length);
  set('matched',s.matched===null?'—':s.matched.length+'/'+s.camera_count);set('ms',s.processing_ms.toFixed(1)+' ms');set('stamp','Frame '+s.sequence+' · '+s.capture_s.toFixed(2)+' s · '+s.clock_note);
- set('source',s.mode==='synthetic'?'Rendered targets':['video','webcam'].includes(s.mode)?s.mode+' · '+s.image_track.count+' 2D points':s.mode==='multi_video'?'Calibrated video group':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
+ set('source',s.mode==='synthetic'?'Rendered targets':['video','webcam','webcam_group'].includes(s.mode)?s.mode+' · '+s.image_track.count+' 2D points':s.mode==='multi_video'?'Calibrated video group':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
  set('anatomy',s.anatomy?'Anatomy: '+s.anatomy.state+' · '+s.anatomy.collected+'/'+s.anatomy.required+' calibration frames · '+s.anatomy.segments+' segments':'Anatomy overlay disabled');
- if(['video','webcam'].includes(s.mode)&&lastSequence===0)$('layer').value='relative_body';
+ if(['video','webcam','webcam_group'].includes(s.mode)&&lastSequence===0)$('layer').value='relative_body';
+ if(s.association&&'person_count' in s.association&&$('layer').value==='tracks')$('layer').value='observations';
  updateCameras(s);draw();
 }
 async function recordStatus(){try{const r=await fetch('/record-status',{cache:'no-store'});const d=await r.json();recording=d.state==='recording';$('record').disabled=!d.enabled;$('record').textContent=recording?'Stop recording':'Record diagnostics';set('recordstate',d.enabled?d.state+' · '+d.frames+' frames'+(d.file?' · '+d.file:''):'Recording disabled');}catch(e){$('record').disabled=true;}}
@@ -60,7 +61,7 @@ async function poll(){
  if(s.status==='starting'){set('state','Starting source…');return;}
  if(!frozen&&s.sequence!==lastSequence)show(s);
  const stale=!frozen&&s.status==='running'&&performance.now()-lastSeen>1500;
- set('state',frozen?'Display frozen':s.status==='ended'?'Replay ended':stale?'No recent update':s.mode==='synthetic'?'Synthetic preview':['video','webcam'].includes(s.mode)?'2D preview':s.mode==='multi_video'?'Multi-video preview':'Replay running');$('state').className='status '+(stale||frozen?'warn':'good');
+ set('state',frozen?'Display frozen':s.status==='ended'?'Replay ended':stale?'No recent update':s.mode==='synthetic'?'Synthetic preview':['video','webcam','webcam_group'].includes(s.mode)?'2D preview':s.mode==='multi_video'?'Multi-video preview':'Replay running');$('state').className='status '+(stale||frozen?'warn':'good');
  }catch(e){set('state','Disconnected');$('state').className='status warn';}
  finally{busy=false;}
 }

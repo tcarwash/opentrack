@@ -1,0 +1,12 @@
+{
+  "frames": 4,
+  "people_per_frame": [
+    2,
+    2,
+    2,
+    2
+  ],
+  "limb_observations": 104,
+  "p95_error_mm": 2.8639341795869946,
+  "note": "Synthetic colored targets, lossless videos, deterministic detector; not neural or physical validation."
+}
