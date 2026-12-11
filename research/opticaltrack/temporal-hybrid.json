@@ -1,0 +1,162 @@
+{
+  "frames": 90,
+  "note": "New seeds; synthetic only; wall times are host-specific and exclude reconstruction.",
+  "ordinary": {
+    "seeds": [
+      61,
+      62,
+      63
+    ],
+    "total": 9180,
+    "methods": {
+      "raw": {
+        "count": 7908,
+        "coverage": 0.8614379084967321,
+        "gross_errors": 311,
+        "median_cm": 1.0308994052199907,
+        "p95_cm": 5.779356781175639,
+        "max_cm": 85.32900537897159
+      },
+      "fixed_gate": {
+        "count": 7347,
+        "coverage": 0.800326797385621,
+        "gross_errors": 33,
+        "median_cm": 0.9698044672693683,
+        "p95_cm": 4.291034495551689,
+        "max_cm": 52.03612021097326
+      },
+      "learned_gate": {
+        "count": 7222,
+        "coverage": 0.7867102396514162,
+        "gross_errors": 8,
+        "median_cm": 0.9548705656253496,
+        "p95_cm": 4.134187035246993,
+        "max_cm": 44.153886129046825
+      },
+      "temporal_observed": {
+        "count": 7477,
+        "coverage": 0.8144880174291939,
+        "gross_errors": 11,
+        "median_cm": 0.9881896336473229,
+        "p95_cm": 4.2243401582456,
+        "max_cm": 26.22885106817559
+      },
+      "temporal_all": {
+        "count": 9023,
+        "coverage": 0.9828976034858388,
+        "gross_errors": 59,
+        "median_cm": 1.1063593596327042,
+        "p95_cm": 4.921462968564607,
+        "max_cm": 32.660929349058996
+      },
+      "hybrid_observed": {
+        "count": 7079,
+        "coverage": 0.7711328976034858,
+        "gross_errors": 0,
+        "median_cm": 0.9507460186098724,
+        "p95_cm": 4.0882504468574,
+        "max_cm": 9.423847107147967
+      },
+      "hybrid_all": {
+        "count": 8836,
+        "coverage": 0.9625272331154684,
+        "gross_errors": 48,
+        "median_cm": 1.103866683359947,
+        "p95_cm": 5.057260606701348,
+        "max_cm": 24.467771724316485
+      }
+    },
+    "predicted_only": {
+      "count": 1546,
+      "coverage": 0.16840958605664488,
+      "gross_errors": 48,
+      "median_cm": 2.039973370370219,
+      "p95_cm": 7.931939464852208,
+      "max_cm": 32.660929349058996
+    },
+    "temporal_max_gap_frames": 5,
+    "tracker_update_ms": {
+      "median": 1.404333,
+      "p95": 1.7093319999999996
+    }
+  },
+  "stress_occlusion": {
+    "seeds": [
+      71,
+      72,
+      73
+    ],
+    "total": 9180,
+    "methods": {
+      "raw": {
+        "count": 7635,
+        "coverage": 0.8316993464052288,
+        "gross_errors": 252,
+        "median_cm": 1.3443671049422825,
+        "p95_cm": 5.573082546416631,
+        "max_cm": 74.69837962499157
+      },
+      "fixed_gate": {
+        "count": 7189,
+        "coverage": 0.783115468409586,
+        "gross_errors": 35,
+        "median_cm": 1.2854297925528815,
+        "p95_cm": 4.514962156773236,
+        "max_cm": 37.56316539858037
+      },
+      "learned_gate": {
+        "count": 6962,
+        "coverage": 0.7583877995642702,
+        "gross_errors": 8,
+        "median_cm": 1.2500901660889838,
+        "p95_cm": 4.2824242611359224,
+        "max_cm": 35.53559865989377
+      },
+      "temporal_observed": {
+        "count": 7223,
+        "coverage": 0.7868191721132898,
+        "gross_errors": 19,
+        "median_cm": 1.2962608625827727,
+        "p95_cm": 4.496725895958111,
+        "max_cm": 24.74182858784315
+      },
+      "temporal_all": {
+        "count": 8783,
+        "coverage": 0.9567538126361655,
+        "gross_errors": 90,
+        "median_cm": 1.4502432270588645,
+        "p95_cm": 5.3966419346924805,
+        "max_cm": 35.34576463267954
+      },
+      "hybrid_observed": {
+        "count": 6767,
+        "coverage": 0.7371459694989106,
+        "gross_errors": 5,
+        "median_cm": 1.2392696867997741,
+        "p95_cm": 4.248581389974712,
+        "max_cm": 12.981824620903112
+      },
+      "hybrid_all": {
+        "count": 8535,
+        "coverage": 0.9297385620915033,
+        "gross_errors": 91,
+        "median_cm": 1.441005363826685,
+        "p95_cm": 5.634298049131694,
+        "max_cm": 26.62934262457136
+      }
+    },
+    "predicted_only": {
+      "count": 1560,
+      "coverage": 0.16993464052287582,
+      "gross_errors": 71,
+      "median_cm": 2.4924601802837336,
+      "p95_cm": 9.32521796128267,
+      "max_cm": 35.34576463267954
+    },
+    "temporal_max_gap_frames": 14,
+    "tracker_update_ms": {
+      "median": 1.3955175,
+      "p95": 1.6898059499999998
+    }
+  }
+}

@@ -16,9 +16,8 @@ def motion(t,profile):
             for n,p in skeleton(t*scale+phase).items()}
 
 
-def session(seed,n,depth_ids,frames=90,stress=False):
+def observation_session(seed,n,depth_ids,frames=90,stress=False,burst=False):
     rng=np.random.default_rng(seed); cams=rig(n)
-    history=FeatureHistory(); x=[]; err=[]
     profile=(rng.uniform(.7,2.4 if stress else 1.6),rng.uniform(0,6),
              rng.uniform(.1,.7),rng.uniform(.05,.25 if stress else .15))
     noise=rng.uniform(.8,2.4 if stress else 1.7)
@@ -30,12 +29,19 @@ def session(seed,n,depth_ids,frames=90,stress=False):
             for j,c in enumerate(cams):
                 uv,z=c.project(p)
                 if rng.random()<.15 or not (0<=uv[0]<640 and 0<=uv[1]<480): continue
+                if burst and 25<=i%90<35 and (name.endswith("wrist") or name.endswith("ankle")): continue
                 uv+=rng.normal(0,noise,2)
                 if rng.random()<bad: uv+=rng.normal(0,45,2)
                 d=z+rng.normal(0,.025) if j in depth_ids else None
                 if d is not None and rng.random()<bad: d+=rng.choice([-1,1])*rng.uniform(.2,.7)
                 obs[name].append(JointObservation(c,tuple(uv),t,depth_m=d))
         estimates=reconstruct_skeleton(obs,depth_blend=0.)
+        yield t,truth,estimates
+
+
+def session(seed,n,depth_ids,frames=90,stress=False):
+    history=FeatureHistory(); x=[]; err=[]
+    for t,truth,estimates in observation_session(seed,n,depth_ids,frames,stress):
         f=history.update(t,estimates)
         for name,row in f.items():
             x.append(row); err.append(np.linalg.norm(estimates[name].position_m-truth[name]))
