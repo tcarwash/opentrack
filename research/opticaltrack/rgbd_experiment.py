@@ -8,13 +8,14 @@ from rgbd_capture import registered_mm,joint_observations,point_cloud
 from rgbd_replay import write_frame,RGBDReplay
 from pipeline import Landmark
 from rgbd_policy import depth_preferred
+from uncertainty import gated_reconstruct
 
 def run():
     rng=np.random.default_rng(707)
     K=np.array([[120.,0,80],[0,120.,60],[0,0,1.]])
     a=CalibratedCamera(Camera('rgbd',K,np.eye(3),np.zeros(3)),160,120)
     b=CalibratedCamera(Camera('rgb',K,np.eye(3),[-.08,0,0]),160,120)
-    cal=Calibration([a,b]);errors={'depth':[],'rgb':[],'mixed':[],'depth_preferred':[]};missing={k:0 for k in errors}
+    cal=Calibration([a,b]);errors={'depth':[],'rgb':[],'mixed':[],'depth_preferred':[],'uncertainty_gated':[]};missing={k:0 for k in errors}
     rejected=0;truths=[];pixels=[]
     with tempfile.TemporaryDirectory() as d:
         root=Path(d);cal.save(root/'cal.json');names=[]
@@ -35,7 +36,7 @@ def run():
             o=joint_observations(f,{'joint':Landmark(tuple(u))})['joint']
             other=JointObservation(b.camera,tuple(v),f.rgb_time_s)
             rejected+=o.depth_m is None
-            results={'depth':reconstruct([o]),'rgb':reconstruct([JointObservation(a.camera,tuple(u),f.rgb_time_s),other]),'mixed':reconstruct([o,other]),'depth_preferred':depth_preferred([o,other])}
+            results={'depth':reconstruct([o]),'rgb':reconstruct([JointObservation(a.camera,tuple(u),f.rgb_time_s),other]),'mixed':reconstruct([o,other]),'depth_preferred':depth_preferred([o,other]),'uncertainty_gated':gated_reconstruct([o,other])}
             for k,e in results.items():
                 if e is None:missing[k]+=1
                 else:errors[k].append(np.linalg.norm(e.position_m-p)*1000)

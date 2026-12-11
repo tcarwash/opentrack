@@ -111,7 +111,7 @@ class Publisher:
         try:
             for row in iterator:
                 if last is not None:
-                    delta=row['capture_s']-last if row['mode'] in ('replay','video','multi_video') else self.period
+                    delta=row['capture_s']-last if row['mode'] in ('replay','video','multi_video','rgbd_replay') else self.period
                     if row['mode']=='video': delta/=row['image_track']['playback_rate']
                     due+=max(0.,delta)
                     if self.stop.wait(max(0.,due-time.monotonic())): return
@@ -175,6 +175,7 @@ def main():
     p.add_argument('--port',type=int,default=8769); p.add_argument('--cameras',type=int,choices=(2,3,4),default=4)
     p.add_argument('--calibration'); p.add_argument('--recording')
     p.add_argument('--webcam',action='append',help='explicit /dev/videoN; repeat for independent previews'); p.add_argument('--list-cameras',action='store_true'); p.add_argument('--multi-video'); p.add_argument('--video'); p.add_argument('--model-root',default='.local-models/zoo')
+    p.add_argument('--rigid-demo',action='store_true'); p.add_argument('--rgbd-demo',action='store_true'); p.add_argument('--rgbd-replay')
     p.add_argument('--video-mode',choices=('verified','async'),default='verified')
     p.add_argument('--video-limit',type=int,default=1800)
     p.add_argument('--record-dir',help='existing local directory, enables opt-in recording controls')
@@ -186,9 +187,12 @@ def main():
     if a.list_cameras:
         from camera_inputs import list_devices
         print(json.dumps(list_devices(),indent=2));return
-    if sum(bool(v) for v in (a.video,a.recording,a.webcam,a.multi_video))>1:p.error('choose one source')
+    if sum(bool(v) for v in (a.video,a.recording,a.webcam,a.multi_video,a.rigid_demo,a.rgbd_demo,a.rgbd_replay))>1:p.error('choose one source')
     if (a.parallel_cameras or a.max_people>1) and not a.multi_video:p.error('parallel and multi-person modes require --multi-video')
-    if a.webcam:
+    if a.rigid_demo or a.rgbd_demo or a.rgbd_replay:
+        from spatial_preview import RigidDemo,DepthPreview
+        source=RigidDemo(a.video_limit) if a.rigid_demo else DepthPreview(a.rgbd_replay,a.video_limit)
+    elif a.webcam:
         from camera_inputs import WebcamSource
         if len(set(a.webcam))!=len(a.webcam) or len(a.webcam)>8:p.error('select 1–8 distinct webcams')
         if len(a.webcam)==1:source=WebcamSource(a.webcam[0],model_root=a.model_root,limit=a.video_limit)

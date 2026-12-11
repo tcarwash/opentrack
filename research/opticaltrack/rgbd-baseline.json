@@ -18,6 +18,10 @@
     "depth_preferred": {
       "available": 90,
       "p95_error_mm": 147.43495097546833
+    },
+    "uncertainty_gated": {
+      "available": 68,
+      "p95_error_mm": 9.316521826246333
     }
   },
   "note": "Synthetic uniform depth surfaces, ideal registration, weak 8 cm stereo baseline, deliberate holes/boundaries/skew. Not real Kinect accuracy."

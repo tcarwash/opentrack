@@ -1,0 +1,9 @@
+{
+  "frames": 36,
+  "accepted": 34,
+  "unavailable": 2,
+  "max_datagram_bytes": 653,
+  "transport_p95_ms": 0.18706374103203413,
+  "synthetic": true,
+  "vr_connected": false
+}
