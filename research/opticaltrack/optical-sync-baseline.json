@@ -1,0 +1,59 @@
+[
+  {
+    "fps": 30,
+    "cameras": [
+      {
+        "edges": 48,
+        "max_midpoint_error_ms": 1.011540746993056,
+        "max_bound_halfwidth_ms": 4.858445212962081,
+        "all_truth_in_bounds": true
+      },
+      {
+        "edges": 48,
+        "max_midpoint_error_ms": 1.2052447812944678,
+        "max_bound_halfwidth_ms": 7.510763260134029,
+        "all_truth_in_bounds": true
+      }
+    ],
+    "worst_pair_uncertainty_ms": 12.36920847309611,
+    "note": "Ideal exposure clocks, known complete event identity, measured reference intervals assumed; no monitor or hardware validation."
+  },
+  {
+    "fps": 60,
+    "cameras": [
+      {
+        "edges": 48,
+        "max_midpoint_error_ms": 0.9394439779140118,
+        "max_bound_halfwidth_ms": 6.23560180872329,
+        "all_truth_in_bounds": true
+      },
+      {
+        "edges": 48,
+        "max_midpoint_error_ms": 1.1623330303081048,
+        "max_bound_halfwidth_ms": 6.106112553144582,
+        "all_truth_in_bounds": true
+      }
+    ],
+    "worst_pair_uncertainty_ms": 12.341714361867872,
+    "note": "Ideal exposure clocks, known complete event identity, measured reference intervals assumed; no monitor or hardware validation."
+  },
+  {
+    "fps": 120,
+    "cameras": [
+      {
+        "edges": 48,
+        "max_midpoint_error_ms": 0.7528463211942116,
+        "max_bound_halfwidth_ms": 4.515622480182557,
+        "all_truth_in_bounds": true
+      },
+      {
+        "edges": 48,
+        "max_midpoint_error_ms": 0.7979068594465288,
+        "max_bound_halfwidth_ms": 4.788900193751306,
+        "all_truth_in_bounds": true
+      }
+    ],
+    "worst_pair_uncertainty_ms": 9.304522673933864,
+    "note": "Ideal exposure clocks, known complete event identity, measured reference intervals assumed; no monitor or hardware validation."
+  }
+]

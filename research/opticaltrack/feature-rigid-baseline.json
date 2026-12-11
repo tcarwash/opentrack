@@ -1,0 +1,21 @@
+{
+  "smooth": {
+    "frames": 24,
+    "accepted": 24,
+    "p95_mm": 0.189040380842481,
+    "p95_deg": 0.07791530052971295,
+    "median_inliers": 228.5,
+    "median_ms": 146.57431753585115,
+    "single_surface_false_accepts": 0
+  },
+  "stress": {
+    "frames": 24,
+    "accepted": 22,
+    "p95_mm": 0.4655947404734273,
+    "p95_deg": 0.15755529355141445,
+    "median_inliers": 197.5,
+    "median_ms": 142.83080049790442,
+    "single_surface_false_accepts": 0
+  },
+  "note": "Known synthetic textured planes, ideal intrinsics; not real headset textures, generic object recognition or live capture."
+}
