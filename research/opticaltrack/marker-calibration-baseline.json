@@ -1,0 +1,10 @@
+{
+  "fit_inliers": 12,
+  "fit_rms_px": 0.5113735081779935,
+  "heldout_rms_px": 0.5057841027962844,
+  "heldout_max_px": 0.8216330018775241,
+  "camera_center_error_mm": 4.385188928913877,
+  "rotation_error_deg": 0.07423907985187565,
+  "bad_holdout_rejected": true,
+  "note": "Rendered markers with known noncoplanar world corners, not surveyed physical calibration."
+}

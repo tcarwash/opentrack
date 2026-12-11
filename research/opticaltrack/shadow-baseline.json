@@ -1,0 +1,8 @@
+{
+  "packets": 90,
+  "joints": 1516,
+  "max_packet_bytes": 3449,
+  "max_loopback_ms": 0.353689,
+  "synthetic": true,
+  "driver_connected": false
+}
