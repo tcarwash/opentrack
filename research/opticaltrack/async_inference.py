@@ -33,7 +33,7 @@ class LatestInference:
         self._thread=Thread(target=self._run,args=(detector_factory,),daemon=True,name='opticaltrack-inference')
         self._thread.start()
 
-    def submit(self,rgb,capture_s):
+    def submit(self,rgb,capture_s,*,context=None):
         a=check_rgb(rgb)
         if not np.isfinite(capture_s): raise ValueError('invalid capture time')
         with self._cv:
@@ -44,7 +44,7 @@ class LatestInference:
             self._last_capture=capture_s
             self._sequence+=1; self._submitted+=1
             if self._pending is not None: self._replaced+=1
-            self._pending=(self._sequence,float(capture_s),a.copy())
+            self._pending=(self._sequence,float(capture_s),a.copy(),context)
             self._cv.notify()
             return self._sequence
 
@@ -62,9 +62,9 @@ class LatestInference:
                 with self._cv:
                     self._cv.wait_for(lambda:self._closed or self._pending is not None)
                     if self._closed: break
-                    seq,t,a=self._pending; self._pending=None
+                    seq,t,a,context=self._pending; self._pending=None
                 value=None; error=None
-                try: value=detector.infer(a)
+                try: value=detector.infer(a) if context is None else detector.infer(a,context)
                 except Exception as exc: error=f'{type(exc).__name__}: {exc}'
                 result=Result(seq,t,time.monotonic(),value,error)
                 with self._cv:

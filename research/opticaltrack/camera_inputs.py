@@ -44,7 +44,7 @@ class WebcamSource:
         relative=RelativeDetector(ZooPose(self.root)) if self.mode not in ("face","head","body") else None
         tracker=VerifiedPose(relative) if relative else None
         from body_live import BodyLive,flatten,TiledBodyDetector
-        body=None
+        body=None;hands=None
         if self.mode=='body':
             def make_body():
                 detector=ZooPose(self.root,max_people=self.max_people,robust=True)
@@ -52,16 +52,17 @@ class WebcamSource:
                     from body_regions import RegionBodyDetector
                     detector=RegionBodyDetector(detector)
                 if self.body_tiles:detector=TiledBodyDetector(detector,self.max_people)
-                hand=None
-                if self.body_hands:
-                    from hand_live import HandLive
-                    hand=HandLive()
-                return BodyLive(detector,max_people=self.max_people,recover=not self.body_regions,confirm_frames=2,hand_tracker=hand)
+                return BodyLive(detector,max_people=self.max_people,recover=not self.body_regions,confirm_frames=2)
             if self.body_async:
                 from async_body import AsyncBody,BodyWorker
                 from async_inference import LatestInference
                 body=AsyncBody(LatestInference(lambda:BodyWorker(make_body())))
             else:body=make_body()
+            if self.body_hands:
+                from async_hands import AsyncHands,HandWorker
+                from async_inference import LatestInference
+                from hand_live import HandLive
+                hands=AsyncHands(LatestInference(lambda:HandWorker(HandLive())))
         from face_preview import FacePreview
         face=FacePreview() if self.mode in ("face","auto") else None
         from head_preview import HeadPreview
@@ -93,11 +94,12 @@ class WebcamSource:
                 scale=min(1.,640/w,480/h)
                 if scale<1:bgr=cv2.resize(bgr,(round(w*scale),round(h*scale)))
                 h,w=bgr.shape[:2];rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
-                points={};inferred={};people=[];image_edges=IMAGE_EDGES;box=None;head_pose=None;head_motion=None;head_translation=None;head_comparison=None;head_score=None;kind="unavailable";reason="no_face";age=None
+                points={};inferred={};people=[];hand_preview=None;image_edges=IMAGE_EDGES;box=None;head_pose=None;head_motion=None;head_translation=None;head_comparison=None;head_score=None;kind="unavailable";reason="no_face";age=None
                 if body:
                     people=body.update(rgb,t);points,image_edges=flatten(people)
                     kind=('body_flow' if self.body_async else 'body_landmarks') if points else 'delayed_body_only' if people else 'unavailable'
                     reason=('bounded_async_body' if points else 'delayed_skeleton_only' if people else body.state) if self.body_async else ('current_body_detections' if people else 'no_body_detected')
+                if hands:hand_preview=hands.update(rgb,t,people)
                 if tracker:
                     relative.clear();track=tracker.update(rgb,t);points=named_points(track)
                     inferred=relative_points(relative.latest,track)
@@ -132,7 +134,7 @@ class WebcamSource:
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
                       'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode(),
-                      'landmark_kind':kind,'image_edges':image_edges,'people':people,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_comparison':head_comparison,'head_boxes':head.candidate_boxes if head else []}],
+                      'landmark_kind':kind,'image_edges':image_edges,'people':people,'hand_preview':hand_preview,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_comparison':head_comparison,'head_boxes':head.candidate_boxes if head else []}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
                      'mode':self.mode,'detector_age_s':age,'person_count':len(people) if body else None,'body_async_stats':body.worker.stats if self.body_async and body else None,'body_async_diagnostics':body.diagnostics if self.body_async and body else None,'body_recovery_attempts':body.recovery_attempts if body else None,'body_recovery_accepted':body.recovery_accepted if body else None,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},
@@ -143,4 +145,7 @@ class WebcamSource:
                 if lock:lock.close()
             finally:
                 cap.release()
-                if self.body_async and body:body.close()
+                try:
+                    if hands:hands.close()
+                finally:
+                    if self.body_async and body:body.close()
