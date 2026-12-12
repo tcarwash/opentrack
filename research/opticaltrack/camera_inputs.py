@@ -45,6 +45,8 @@ class WebcamSource:
         head=HeadPreview() if self.mode=="head" else None
         from head_motion import HeadMotion,LiveRates
         motion=HeadMotion() if head else None;rates=LiveRates()
+        from head_translation import TranslationMotion
+        translation=TranslationMotion() if head else None
         cap=cv2.VideoCapture(self.device,cv2.CAP_V4L2)
         try:
             if not cap.isOpened():raise RuntimeError('unable to open selected webcam')
@@ -59,7 +61,7 @@ class WebcamSource:
                 scale=min(1.,640/w,480/h)
                 if scale<1:bgr=cv2.resize(bgr,(round(w*scale),round(h*scale)))
                 h,w=bgr.shape[:2];rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
-                points={};inferred={};box=None;head_pose=None;head_motion=None;head_score=None;kind="unavailable";reason="no_face";age=None
+                points={};inferred={};box=None;head_pose=None;head_motion=None;head_translation=None;head_score=None;kind="unavailable";reason="no_face";age=None
                 if tracker:
                     relative.clear();track=tracker.update(rgb,t);points=named_points(track)
                     inferred=relative_points(relative.latest,track)
@@ -79,6 +81,7 @@ class WebcamSource:
                         kind='head_landmarks';reason='inferred_orientation' if head_pose else 'orientation_unavailable'
                     else:reason=head.selection.state
                     head_motion=motion.update(t,head_pose['R'] if head_pose else None,new_target=head.selection.state=='acquired')
+                    head_translation=translation.update(t,head_pose if head_motion else None,head.selection.generation)
                 ok,jpeg=cv2.imencode('.jpg',bgr,[cv2.IMWRITE_JPEG_QUALITY,80])
                 if not ok:raise RuntimeError('JPEG failure')
                 processing=(time.perf_counter()-tick)*1000
@@ -87,7 +90,7 @@ class WebcamSource:
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
                       'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode(),
-                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_boxes':head.candidate_boxes if head else []}],
+                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_boxes':head.candidate_boxes if head else []}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
                      'mode':self.mode,'detector_age_s':age,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},

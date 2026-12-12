@@ -15,12 +15,12 @@ const recordingToken='__RECORD_TOKEN__';let recording=false;
 const $=id=>document.getElementById(id), c=$('scene'), ctx=c.getContext('2d');
 let current=null, frozen=false, yaw=.45, pitch=.16, drag=null, lastSequence=-1, lastSeen=0, cards=new Map(), busy=false;
 function set(id,value){$(id).textContent=value;}
-let neutral=null,targetEpoch=null,renderTimes=[],requestMs=null;
+let neutral=null,neutralPosition=null,targetEpoch=null,renderTimes=[],requestMs=null;
 function relativeRotation(n,r){return Array.from({length:3},(_,i)=>Array.from({length:3},(_,j)=>n.reduce((v,row,k)=>v+row[i]*r[k][j],0)));}
 function angles(r){const y=Math.asin(Math.max(-1,Math.min(1,-r[2][0]))),regular=Math.abs(Math.cos(y))>1e-6;
  return [Math.atan2(regular?r[2][1]:-r[1][2],regular?r[2][2]:r[1][1]),y,regular?Math.atan2(r[1][0],r[0][0]):0].map(a=>a*180/Math.PI);}
 function headMotion(){return current?.cameras?.[0]?.head_motion||null;}
-function recenter(){const m=headMotion();if(m&&!frozen&&performance.now()-lastSeen<300&&current.status==='running'){neutral=m.filtered.R.map(row=>row.slice());draw();}}
+function recenter(){const m=headMotion();if(m&&!frozen&&performance.now()-lastSeen<300&&current.status==='running'){neutral=m.filtered.R.map(row=>row.slice());neutralPosition=current.cameras[0].head_translation?.filtered?.slice()||null;draw();}}
 $('recenter').onclick=recenter;
 addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='r'&&!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName)){recenter();}});
 $('headlayer').onchange=draw;
@@ -44,14 +44,17 @@ function draw(){
   if(!m){set('headreadout','Head orientation unavailable · no extrapolation');ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText('Head orientation unavailable',w/2,h/2);ctx.textAlign='start';return;}
   const r=neutral?relativeRotation(neutral,m[mode].R):m[mode].R;
   const a=angles(r);
-  set('headreadout',(neutral?'Recentered':'Camera-relative')+' · '+mode+' · Yaw '+a[1].toFixed(1)+'° · Pitch '+a[0].toFixed(1)+'° · Roll '+a[2].toFixed(1)+'°');
+  const position=current.cameras[0].head_translation;
+  const p=position&&neutralPosition&&neutralPosition[2]>0?(mode==='raw'?position.raw:position.filtered).map((x,i)=>(x-neutralPosition[i])/neutralPosition[2]):null;
+  set('headreadout',(neutral?'Recentered':'Camera-relative')+' · '+mode+' · Yaw '+a[1].toFixed(1)+'° · Pitch '+a[0].toFixed(1)+'° · Roll '+a[2].toFixed(1)+'°'+(p?' · Relative XYZ '+p.map(x=>(100*x).toFixed(1)+'%').join(' / '):' · Recenter for relative XYZ'));
   // Convert optical axes to the display's right/up/back coordinate convention.
   const v=p=>[p[0],-p[1],-p[2]];
-  const transform=p=>v(r.map(row=>row.reduce((sum,x,k)=>sum+x*p[k],0)));
+  const offset=p?v(p).map(x=>x*2):[0,0,0];
+  const transform=q=>v(r.map(row=>row.reduce((sum,x,k)=>sum+x*q[k],0))).map((x,i)=>x+offset[i]);
   const cube=[[-.25,-.31,-.20],[.25,-.31,-.20],[.25,.31,-.20],[-.25,.31,-.20],[-.25,-.31,.20],[.25,-.31,.20],[.25,.31,.20],[-.25,.31,.20]];
   for(const [i,j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])line(transform(cube[i]),transform(cube[j]),'#8da9bc',2);
   line(transform([0,0,-.20]),transform([0,0,-.42]),'#b6a0ef',4);
-  for(let k=0;k<3;k++){const p=[0,0,0];p[k]=.5;line([0,0,0],transform(p),['#ef7070','#65cc89','#76aaff'][k],3);}
+  for(let k=0;k<3;k++){const p=[0,0,0];p[k]=.5;line(offset,transform(p),['#ef7070','#65cc89','#76aaff'][k],3);}
   return;
  }
  set('headreadout','');
@@ -94,12 +97,12 @@ function updateCameras(s){
 }
 function show(s){
  const first=current===null||current.mode!==s.mode||current.image_track?.mode!==s.image_track?.mode||s.sequence<lastSequence;
- if(first){neutral=null;targetEpoch=null;renderTimes=[];}
+ if(first){neutral=null;neutralPosition=null;targetEpoch=null;renderTimes=[];}
  current=s;lastSequence=s.sequence;lastSeen=performance.now();
  if(s.image_track?.mode==='head'){
   if(first)$('layer').value='head_orientation';
   const epoch=s.image_track.head_target_epoch;
-  if(epoch!==targetEpoch){neutral=null;targetEpoch=epoch;}
+  if(epoch!==targetEpoch){neutral=null;neutralPosition=null;targetEpoch=epoch;}
  }
  $('recenter').disabled=!headMotion()||frozen||s.status!=='running';
  livePerf();

@@ -1,4 +1,4 @@
-"""Five-landmark head preview, no identity matching or metric translation.
+"""Five-landmark head preview, no identity matching or calibrated metric translation.
 
 Generic face shape and estimated focal length make the orientation inferred.
 Use image coordinates (+x right, +y down, +z forward) for the model.
@@ -31,7 +31,7 @@ def orientation(points,width,height):
     angles=Rotation.from_matrix(r).as_euler('xyz',degrees=True)
     if rms>max(2.5,eye*.085) or np.any(np.abs(angles)>[65,75,65]):return None
     return {'pitch_deg':float(angles[0]),'yaw_deg':float(angles[1]),'roll_deg':float(angles[2]),
-            'R':r.tolist(),'rms_px':rms,'kind':'inferred_generic_face_orientation','metric':False}
+            'R':r.tolist(),'translation_model':t.ravel().tolist(),'rms_px':rms,'kind':'inferred_generic_face_orientation','metric':False}
 
 class HeadPreview:
     def __init__(self,path='.local-models/yunet/face_detection_yunet_2023mar.onnx'):

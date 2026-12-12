@@ -1,0 +1,29 @@
+{
+  "matched": {
+    "accepted": 91,
+    "frames": 91,
+    "p95_error_percent_neutral_depth": {
+      "face_origin": 8.419624222317646,
+      "pivot": 2.0410257023902424e-08,
+      "eye_scale": 50.84242484137259
+    }
+  },
+  "noise": {
+    "accepted": 91,
+    "frames": 91,
+    "p95_error_percent_neutral_depth": {
+      "face_origin": 8.593129669995355,
+      "pivot": 2.3198997466229887,
+      "eye_scale": 54.453675299401915
+    }
+  },
+  "mismatch": {
+    "accepted": 91,
+    "frames": 91,
+    "p95_error_percent_neutral_depth": {
+      "face_origin": 14.21579854359998,
+      "pivot": 5.929825720495369,
+      "eye_scale": 59.845277392089216
+    }
+  }
+}
