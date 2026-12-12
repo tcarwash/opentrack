@@ -27,11 +27,13 @@ def validate_device(device):
     return device
 
 class WebcamSource:
-    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified',neural_version=None):
+    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified',neural_version=None,max_people=1,body_tiles=False):
         self.device=validate_device(device)
         if type(limit) is not int or not 1<=limit<=18000:raise ValueError('invalid limit')
-        if mode not in ("verified","face","auto","head"):raise ValueError("invalid webcam mode")
+        if mode not in ("verified","face","auto","head","body"):raise ValueError("invalid webcam mode")
         if neural_version is not None and (mode!='head' or neural_version not in ('0.2','0.5')):raise ValueError('neural comparison requires head mode')
+        if type(max_people) is not int or not 1<=max_people<=4:raise ValueError("invalid max people")
+        self.max_people=max_people;self.body_tiles=bool(body_tiles)
         self.neural_version=neural_version
         self.limit=limit;self.root=model_root;self.mode=mode
         from head_target import TargetMailbox
@@ -39,8 +41,14 @@ class WebcamSource:
     def __iter__(self):
         import cv2
         cv2.setNumThreads(2)
-        relative=RelativeDetector(ZooPose(self.root)) if self.mode not in ("face","head") else None
+        relative=RelativeDetector(ZooPose(self.root)) if self.mode not in ("face","head","body") else None
         tracker=VerifiedPose(relative) if relative else None
+        from body_live import BodyLive,flatten,TiledBodyDetector
+        body=None
+        if self.mode=='body':
+            detector=ZooPose(self.root,max_people=self.max_people)
+            if self.body_tiles:detector=TiledBodyDetector(detector,self.max_people)
+            body=BodyLive(detector,max_people=self.max_people)
         from face_preview import FacePreview
         face=FacePreview() if self.mode in ("face","auto") else None
         from head_preview import HeadPreview
@@ -68,7 +76,10 @@ class WebcamSource:
                 scale=min(1.,640/w,480/h)
                 if scale<1:bgr=cv2.resize(bgr,(round(w*scale),round(h*scale)))
                 h,w=bgr.shape[:2];rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
-                points={};inferred={};box=None;head_pose=None;head_motion=None;head_translation=None;head_comparison=None;head_score=None;kind="unavailable";reason="no_face";age=None
+                points={};inferred={};people=[];image_edges=IMAGE_EDGES;box=None;head_pose=None;head_motion=None;head_translation=None;head_comparison=None;head_score=None;kind="unavailable";reason="no_face";age=None
+                if body:
+                    people=body.update(rgb,t);points,image_edges=flatten(people)
+                    kind='body_landmarks' if people else 'unavailable';reason='current_body_detections' if people else 'no_body_detected'
                 if tracker:
                     relative.clear();track=tracker.update(rgb,t);points=named_points(track)
                     inferred=relative_points(relative.latest,track)
@@ -101,10 +112,10 @@ class WebcamSource:
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
                       'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode(),
-                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_comparison':head_comparison,'head_boxes':head.candidate_boxes if head else []}],
+                      'landmark_kind':kind,'image_edges':image_edges,'people':people,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_comparison':head_comparison,'head_boxes':head.candidate_boxes if head else []}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
-                     'mode':self.mode,'detector_age_s':age,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},
+                     'mode':self.mode,'detector_age_s':age,'person_count':len(people) if body else None,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},
                   'processing_ms':processing,'live_diagnostics':diagnostics,
                   'clock_note':'host arrival time; not exposure time'}
         finally:cap.release()
