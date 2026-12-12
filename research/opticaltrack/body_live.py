@@ -53,9 +53,9 @@ def cost(a,b):
     return float(np.median(ds))
 
 class BodyLive:
-    def __init__(self,detector,*,max_people=4,hold_s=.5,recover=True):
+    def __init__(self,detector,*,max_people=4,hold_s=.5,recover=True,confirm_frames=1,hand_tracker=None):
         self.detector=detector;self.max_people=max_people;self.hold=hold_s;self.recover=bool(recover);self.recovery_attempts=0;self.recovery_accepted=0
-        self.tracks={};self.arm_checks={};self.next_id=1;self.last=None;self.detector_diagnostics={}
+        self.hand_tracker=hand_tracker;self.confirm_frames=confirm_frames;self.hits={};self.suppressed=0;self.tracks={};self.arm_checks={};self.next_id=1;self.last=None;self.detector_diagnostics={}
     def update(self,rgb,t):
         if not np.isfinite(t) or (self.last is not None and t<=self.last):raise ValueError('invalid time')
         self.last=t;h,w=rgb.shape[:2]
@@ -63,6 +63,7 @@ class BodyLive:
         self.detector_diagnostics=dict(getattr(self.detector,"diagnostics",{}))
         self.tracks={k:v for k,v in self.tracks.items() if t-v[0]<=self.hold}
         self.arm_checks={k:v for k,v in self.arm_checks.items() if k in self.tracks}
+        self.hits={k:v for k,v in self.hits.items() if k in self.tracks}
         recovered=set()
         # A single bounded retry per frame for a recently missing torso.
         # Avoid cutting off raised arms: retain the full image height.
@@ -98,24 +99,34 @@ class BodyLive:
                 if len(order)>1 and c[i,order[1]]-c[i,j]<.10:continue
                 if len(col)>1 and c[col[1],j]-c[i,j]<.10:continue
                 matches[int(j)]=k;used.add(k)
-        rows=[]
+        rows=[];seen=set();self.suppressed=0
         for j,d in enumerate(candidates):
             k=matches.get(j)
             if k is None:
-                # Retire nearby unmatched tracks rather than assigning an
-                # ambiguous detection to a previously held number later.
-                for a in list(self.tracks):
-                    if a not in used and torso_cost(self.tracks[a][1],d)<=.25:
-                        del self.tracks[a];self.arm_checks.pop(a,None)
+                # Do not turn an ambiguous duplicate of an existing body into
+                # another displayed person or retire a confirmed track.
+                if any(torso_cost(a,d)<=.25 for _,a in self.tracks.values()):
+                    self.suppressed+=1;continue
                 k=self.next_id;self.next_id+=1
-            self.tracks[k]=(t,d)
+            self.tracks[k]=(t,d);seen.add(k)
+            self.hits[k]=min(self.confirm_frames,self.hits.get(k,0)+1)
+            if self.hits[k]<self.confirm_frames:
+                self.suppressed+=1;continue
             check=self.arm_checks.setdefault(k,ArmConsistency())
             suspect=check.check(d.relative)
             # Retain raw image landmarks; distinguish suspect inferred arm joints.
             relative={n:{**v,'kind':'suspect' if n in suspect else v['kind']} for n,v in d.relative.items()}
             rows.append({'id':k,'landmarks':d.points,'relative_body':relative,'suspect_joints':sorted(suspect),'confidence':d.confidence,
                          'box':d.box.tolist(),'kind':'detector_recovery' if j in recovered else 'detector','relative_origin':'hips' if 'hip_midpoint' in d.relative else 'shoulders' if d.relative else None})
-        return rows
+        for k in list(self.hits):
+            if k not in seen and self.hits[k]<self.confirm_frames:
+                self.hits.pop(k);self.tracks.pop(k,None);self.arm_checks.pop(k,None)
+        self.detector_diagnostics['unconfirmed_or_ambiguous']=self.suppressed
+        if self.hand_tracker:
+            hands=self.hand_tracker.infer(rgb,rows)
+            for row in rows:row['hands']=[h for h in hands if h['body_id']==row['id']]
+            self.detector_diagnostics['attached_hands']=len(hands)
+        return sorted(rows,key=lambda r:r['id']) if self.confirm_frames>1 else rows
 
 def flatten(rows):
     points={};edges=[]

@@ -46,6 +46,20 @@ class AsyncBody:
                 row['flow_fraction']=len(points)/max(1,row['anchor_count'])
                 xy=np.asarray(list(points.values()))
                 row['landmarks']=points;row['box']=np.r_[xy.min(axis=0),xy.max(axis=0)].tolist()
+                hands=[]
+                for hand in row.get('hands',[]):
+                    wrist=points.get(hand['side']+'_wrist')
+                    if wrist is None:continue
+                    names=list(hand['points'])
+                    p=np.asarray([hand['points'][k] for k in names],float)
+                    q,v=self.flow(a,b,p);q=np.asarray(q);v=np.asarray(v,bool).copy()
+                    if q.shape!=p.shape or v.shape!=(len(p),):raise ValueError('invalid hand flow result')
+                    v &= np.isfinite(q).all(axis=1)&(q[:,0]>=0)&(q[:,0]<b.shape[1])&(q[:,1]>=0)&(q[:,1]<b.shape[0])
+                    hp={k:x.tolist() for k,x,ok in zip(names,q,v) if ok}
+                    if '0' not in hp or len(hp)<8:continue
+                    if np.linalg.norm(np.asarray(hp['0'])-wrist)>35:continue
+                    hands.append({**hand,'points':hp,'kind':'hand_flow'})
+                if 'hands' in row:row['hands']=hands
                 row['kind']='flow';out.append(row)
             rows=out
         return rows
@@ -84,7 +98,8 @@ class AsyncBody:
                 self.anchor=result.capture_s
                 self.accepted+=1
                 if rows:self.nonempty+=1;self.state="neural_detection"
-                else:self.empty+=1;self.state="neural_no_body"
+                else:
+                    self.empty+=1;self.state="body_pending_or_ambiguous" if self.detector_diagnostics.get("unconfirmed_or_ambiguous") else "neural_no_body"
         out=deepcopy(self.rows)
         for row in out:
             row['detector_age_s']=t-self.anchor
@@ -97,7 +112,7 @@ class AsyncBody:
             for row in self.anchor_rows:
                 if row['id'] not in visible and row['relative_body_delayed']:
                     delayed=deepcopy(row)
-                    delayed.update(kind='delayed_detection',landmarks={},relative_body={},box=None,detector_age_s=t-self.anchor)
+                    delayed.update(kind='delayed_detection',landmarks={},relative_body={},box=None,hands=[],detector_age_s=t-self.anchor)
                     out.append(delayed)
         return out
 

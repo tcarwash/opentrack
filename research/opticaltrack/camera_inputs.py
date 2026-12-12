@@ -27,13 +27,13 @@ def validate_device(device):
     return device
 
 class WebcamSource:
-    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified',neural_version=None,max_people=1,body_tiles=False,body_async=False,focus=None,body_regions=False):
+    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified',neural_version=None,max_people=1,body_tiles=False,body_async=False,focus=None,body_regions=False,body_hands=False):
         self.device=validate_device(device)
         if type(limit) is not int or not 1<=limit<=18000:raise ValueError('invalid limit')
         if mode not in ("verified","face","auto","head","body"):raise ValueError("invalid webcam mode")
         if neural_version is not None and (mode!='head' or neural_version not in ('0.2','0.5')):raise ValueError('neural comparison requires head mode')
         if type(max_people) is not int or not 1<=max_people<=4:raise ValueError("invalid max people")
-        self.max_people=max_people;self.body_tiles=bool(body_tiles);self.body_async=bool(body_async);self.body_regions=bool(body_regions)
+        self.max_people=max_people;self.body_tiles=bool(body_tiles);self.body_async=bool(body_async);self.body_regions=bool(body_regions);self.body_hands=bool(body_hands)
         self.neural_version=neural_version;self.focus=focus
         self.limit=limit;self.root=model_root;self.mode=mode
         from head_target import TargetMailbox
@@ -52,7 +52,11 @@ class WebcamSource:
                     from body_regions import RegionBodyDetector
                     detector=RegionBodyDetector(detector)
                 if self.body_tiles:detector=TiledBodyDetector(detector,self.max_people)
-                return BodyLive(detector,max_people=self.max_people,recover=not self.body_regions)
+                hand=None
+                if self.body_hands:
+                    from hand_live import HandLive
+                    hand=HandLive()
+                return BodyLive(detector,max_people=self.max_people,recover=not self.body_regions,confirm_frames=2,hand_tracker=hand)
             if self.body_async:
                 from async_body import AsyncBody,BodyWorker
                 from async_inference import LatestInference

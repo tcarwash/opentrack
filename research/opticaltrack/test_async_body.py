@@ -66,3 +66,16 @@ class AsyncBodyTests(unittest.TestCase):
         self.assertIn('shoulder_midpoint',out[0]['landmarks'])
         self.assertNotIn('left_ankle',out[0]['landmarks'])
         self.assertLess(out[0]['flow_fraction'],1.)
+    def test_hand_flow_is_aligned_and_dropped_on_failure(self):
+        w=Worker();h=AsyncBody(w,flow=flow);im=np.zeros((480,640,3),np.uint8)
+        d=Detector();d.poses=[pose(150)]
+        rows=BodyLive(d).update(im,0)
+        wrist=rows[0]['landmarks']['left_wrist']
+        rows[0]['hands']=[{'side':'left','body_id':rows[0]['id'],'points':{str(i):[wrist[0]+i,wrist[1]] for i in range(21)},'kind':'hand_neural'}]
+        h.update(im,0);w.result=Result(1,0,0,rows,None)
+        out=h.update(im,.03)
+        self.assertEqual(out[0]['hands'][0]['kind'],'hand_flow')
+        self.assertEqual(out[0]['hands'][0]['points']['0'][0],wrist[0]+2)
+        h.flow=lambda a,b,p:(p,np.zeros(len(p),bool))
+        out=h.update(im,.06)
+        self.assertEqual(out[0]['hands'],[])
