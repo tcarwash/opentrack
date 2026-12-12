@@ -72,8 +72,11 @@ class ZooPose:
     def infer(self,rgb):
         import cv2
         bgr=cv2.cvtColor(check_rgb(rgb),cv2.COLOR_RGB2BGR)
-        people=self.det.infer(bgr)
-        out=[]
+        return self.infer_regions(bgr,self.det.infer(bgr))
+
+    def infer_regions(self,bgr,people):
+        import cv2
+        out=[];self.accepted_regions=[]
         dark=self.robust and float(bgr.mean())<85.
         enhanced=cv2.convertScaleAbs(bgr,alpha=1.8) if dark else bgr
         self.diagnostics={'localizers':len(people),'pose_attempts':0,'pose_rejected':0,'pose_recovered':0,'low_light':bool(dark)}
@@ -99,6 +102,7 @@ class ZooPose:
                     if convert(obs,bgr.shape[1],bgr.shape[0]) is None:
                         self.diagnostics['pose_rejected']+=1;continue
                 out.append(obs)
+                self.accepted_regions.append(np.asarray(person,float).copy())
                 self.diagnostics['pose_recovered']+=int(i>0)
                 break
         return out

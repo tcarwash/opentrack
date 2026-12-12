@@ -31,14 +31,19 @@ class AsyncBody:
             if tb-ta>self.max_gap or a.shape!=b.shape:return []
             out=[]
             for row in rows:
-                names=list(row['landmarks'])
+                names=[k for k in row['landmarks'] if k not in ('shoulder_midpoint','hip_midpoint')]
                 if not names:continue
                 p=np.asarray([row['landmarks'][k] for k in names],float)
                 q,v=self.flow(a,b,p);q=np.asarray(q);v=np.asarray(v,bool).copy()
                 if q.shape!=p.shape or v.shape!=(len(p),):raise ValueError('invalid flow result')
                 v &= np.isfinite(q).all(axis=1)&(q[:,0]>=0)&(q[:,0]<b.shape[1])&(q[:,1]>=0)&(q[:,1]<b.shape[0])
                 points={k:x.tolist() for k,x,ok in zip(names,q,v) if ok}
-                if len(points)<max(4,.6*row['anchor_count']) or len(set(TORSO)&points.keys())<2:continue
+                if len(points)<3 or len(set(TORSO)&points.keys())<2:continue
+                # Individually checked joints remain usable even if unrelated limbs fail.
+                # Midpoints are derived again, never independently propagated.
+                for name,a1,b1 in [('shoulder_midpoint','left_shoulder','right_shoulder'),('hip_midpoint','left_hip','right_hip')]:
+                    if a1 in points and b1 in points:points[name]=((np.asarray(points[a1])+points[b1])/2).tolist()
+                row['flow_fraction']=len(points)/max(1,row['anchor_count'])
                 xy=np.asarray(list(points.values()))
                 row['landmarks']=points;row['box']=np.r_[xy.min(axis=0),xy.max(axis=0)].tolist()
                 row['kind']='flow';out.append(row)

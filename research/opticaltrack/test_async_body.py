@@ -52,3 +52,17 @@ class AsyncBodyTests(unittest.TestCase):
         w.result=Result(2,.03,0,[],None)
         self.assertEqual(h.update(im,.06),[])
         self.assertEqual(h.diagnostics['empty_results'],1)
+    def test_partial_flow_retains_torso_and_valid_joint(self):
+        w=Worker()
+        def partial(a,b,p):
+            # Test fixture: shoulder coordinates have y=80, nose y=120.
+            return p+[2,0],(p[:,1]==80)|(p[:,1]==120)
+        h=AsyncBody(w,flow=partial)
+        im=np.zeros((480,640,3),np.uint8);d=Detector();d.poses=[pose(150)]
+        rows=BodyLive(d).update(im,0)
+        h.update(im,0);w.result=Result(1,0,0,rows,None)
+        out=h.update(im,.03)
+        self.assertEqual(out[0]['kind'],'flow')
+        self.assertIn('shoulder_midpoint',out[0]['landmarks'])
+        self.assertNotIn('left_ankle',out[0]['landmarks'])
+        self.assertLess(out[0]['flow_fraction'],1.)

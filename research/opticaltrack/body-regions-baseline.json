@@ -1,0 +1,38 @@
+{
+  "smooth_full": {
+    "frames": 24,
+    "body_frames": 24,
+    "mean_points": 17.0,
+    "median_ms": 119.26411499734968,
+    "p95_ms": 174.09902593353763
+  },
+  "smooth_regions": {
+    "frames": 24,
+    "body_frames": 24,
+    "mean_points": 17.0,
+    "median_ms": 85.06643696455285,
+    "p95_ms": 179.35446398332715,
+    "full_calls": 8,
+    "reuse_calls": 16,
+    "reuse_accepted": 16,
+    "fallbacks": 0
+  },
+  "large_shift_full": {
+    "frames": 24,
+    "body_frames": 24,
+    "mean_points": 17.0,
+    "median_ms": 107.91430849349126,
+    "p95_ms": 203.19283674471075
+  },
+  "large_shift_regions": {
+    "frames": 24,
+    "body_frames": 24,
+    "mean_points": 17.0,
+    "median_ms": 83.58924952335656,
+    "p95_ms": 160.76534233870916,
+    "full_calls": 8,
+    "reuse_calls": 16,
+    "reuse_accepted": 16,
+    "fallbacks": 0
+  }
+}

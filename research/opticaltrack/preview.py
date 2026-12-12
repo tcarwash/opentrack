@@ -191,7 +191,7 @@ def main():
     p.add_argument('--calibration'); p.add_argument('--recording')
     p.add_argument('--webcam',action='append',help='explicit /dev/videoN; repeat for independent previews'); p.add_argument('--list-cameras',action='store_true'); p.add_argument('--multi-video'); p.add_argument('--video'); p.add_argument('--model-root',default='.local-models/zoo')
     p.add_argument('--rigid-demo',action='store_true'); p.add_argument('--rgbd-demo',action='store_true'); p.add_argument('--rgbd-replay')
-    p.add_argument('--focus',type=int,help='temporary manual focus value for a single webcam'); p.add_argument('--body-async',action='store_true',help='experimental latest-frame body inference and 2D flow'); p.add_argument('--body-tiles',action='store_true',help='optional overlapping crop inference in body mode'); p.add_argument('--head-neural',choices=('0.2','0.5'),help='optional neural orientation comparison in single webcam head mode'); p.add_argument('--webcam-mode',choices=('verified','face','auto','head','body'),default='verified'); p.add_argument('--video-mode',choices=('verified','async'),default='verified')
+    p.add_argument('--focus',type=int,help='temporary manual focus value for a single webcam'); p.add_argument('--body-regions',action='store_true',help='experimental bounded reuse of pose regions'); p.add_argument('--body-async',action='store_true',help='experimental latest-frame body inference and 2D flow'); p.add_argument('--body-tiles',action='store_true',help='optional overlapping crop inference in body mode'); p.add_argument('--head-neural',choices=('0.2','0.5'),help='optional neural orientation comparison in single webcam head mode'); p.add_argument('--webcam-mode',choices=('verified','face','auto','head','body'),default='verified'); p.add_argument('--video-mode',choices=('verified','async'),default='verified')
     p.add_argument('--video-limit',type=int,default=1800)
     p.add_argument('--record-dir',help='existing local directory, enables opt-in recording controls')
     p.add_argument('--parallel-cameras',action='store_true'); p.add_argument('--max-people',type=int,choices=(1,2,3,4),default=1)
@@ -200,7 +200,8 @@ def main():
     a=p.parse_args()
     if bool(a.calibration)!=bool(a.recording): p.error('replay requires calibration and recording')
     if a.focus is not None and (not a.webcam or len(a.webcam)!=1):p.error('--focus requires one webcam')
-    if (a.body_tiles or a.body_async) and (not a.webcam or a.webcam_mode!='body'):p.error('body options require body webcam mode')
+    if a.body_regions and a.body_tiles:p.error("choose body regions or body tiles, not both")
+    if (a.body_tiles or a.body_async or a.body_regions) and (not a.webcam or a.webcam_mode!='body'):p.error('body options require body webcam mode')
     if a.head_neural and (not a.webcam or len(a.webcam)!=1 or a.webcam_mode!='head'):p.error('--head-neural requires single webcam head mode')
     if a.list_cameras:
         from camera_inputs import list_devices
@@ -214,10 +215,10 @@ def main():
     elif a.webcam:
         from camera_inputs import WebcamSource
         if len(set(a.webcam))!=len(a.webcam) or len(a.webcam)>8:p.error('select 1–8 distinct webcams')
-        if len(a.webcam)==1:source=WebcamSource(a.webcam[0],model_root=a.model_root,limit=a.video_limit,mode=a.webcam_mode,neural_version=a.head_neural,max_people=a.max_people,body_tiles=a.body_tiles,body_async=a.body_async,focus=a.focus)
+        if len(a.webcam)==1:source=WebcamSource(a.webcam[0],model_root=a.model_root,limit=a.video_limit,mode=a.webcam_mode,neural_version=a.head_neural,max_people=a.max_people,body_tiles=a.body_tiles,body_async=a.body_async,focus=a.focus,body_regions=a.body_regions)
         else:
             from live_group import LiveGroup
-            source=LiveGroup({d:WebcamSource(d,model_root=a.model_root,limit=a.video_limit,mode=a.webcam_mode,max_people=a.max_people,body_tiles=a.body_tiles,body_async=a.body_async) for d in a.webcam})
+            source=LiveGroup({d:WebcamSource(d,model_root=a.model_root,limit=a.video_limit,mode=a.webcam_mode,max_people=a.max_people,body_tiles=a.body_tiles,body_async=a.body_async,body_regions=a.body_regions) for d in a.webcam})
     elif a.multi_video:
         from multi_video import MultiVideoSource
         source=MultiVideoSource(a.multi_video,model_root=a.model_root,limit=a.video_limit,anatomy=a.anatomy,parallel=a.parallel_cameras,max_people=a.max_people)
