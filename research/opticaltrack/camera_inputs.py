@@ -32,6 +32,8 @@ class WebcamSource:
         if type(limit) is not int or not 1<=limit<=18000:raise ValueError('invalid limit')
         if mode not in ("verified","face","auto","head"):raise ValueError("invalid webcam mode")
         self.limit=limit;self.root=model_root;self.mode=mode
+        from head_target import TargetMailbox
+        self.head_target=TargetMailbox() if mode=="head" else None
     def __iter__(self):
         import cv2
         cv2.setNumThreads(2)
@@ -69,7 +71,9 @@ class WebcamSource:
                         kind="face_region";reason="single_frontal_face_candidate"
                     elif not tracker:reason="no_unique_face"
                 if head:
-                    result=head.infer(rgb,t)
+                    request=self.head_target.take(i)
+                    target=(request[1]*w,request[2]*h) if request else None
+                    result=head.infer(rgb,t,target=target)
                     if result is not None:
                         box=result['box'];points=result['points'];head_pose=result['orientation'];head_score=result['score']
                         kind='head_landmarks';reason='inferred_orientation' if head_pose else 'orientation_unavailable'
@@ -83,7 +87,7 @@ class WebcamSource:
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
                       'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode(),
-                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose,'head_motion':head_motion}],
+                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_boxes':head.candidate_boxes if head else []}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
                      'mode':self.mode,'detector_age_s':age,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},

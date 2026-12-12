@@ -35,3 +35,13 @@ class MotionTests(unittest.TestCase):
         self.assertAlmostEqual(o['processed_fps'],30)
         self.assertEqual(o['samples'],31)
         self.assertAlmostEqual(o['availability'],16/31)
+
+    def test_adaptive_stationary_and_motion(self):
+        h=HeadMotion()
+        for i in range(12):o=h.update(i/30,r(.2*(-1)**i))
+        self.assertEqual(o['prediction_gain'],0.)
+        self.assertAlmostEqual(o['adaptive']['yaw_deg'],o['filtered']['yaw_deg'])
+        h=HeadMotion()
+        for i in range(12):o=h.update(i/30,r(i*3))
+        self.assertGreater(o['prediction_gain'],.9)
+        self.assertGreater(o['adaptive']['yaw_deg'],o['filtered']['yaw_deg'])

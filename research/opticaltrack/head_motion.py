@@ -19,9 +19,9 @@ class HeadMotion:
         if not np.isfinite([min_cutoff,max_cutoff,beta,predict_s,max_speed_deg,max_gap_s]).all() or not 0<min_cutoff<=max_cutoff or beta<0 or not 0<=predict_s<=.05 or not 0<max_speed_deg<=720 or not 0<max_gap_s<=.3:
             raise ValueError('invalid filter settings')
         self.low=min_cutoff;self.high=max_cutoff;self.beta=beta;self.horizon=predict_s;self.speed=math.radians(max_speed_deg);self.gap=max_gap_s
-        self.last=None;self.raw=None;self.filtered=None;self.velocity=np.zeros(3);self.epoch=0
+        self.last=None;self.raw=None;self.filtered=None;self.velocity=np.zeros(3);self.epoch=0;self.history=deque()
     def reset(self):
-        self.raw=None;self.filtered=None;self.velocity=np.zeros(3);self.epoch+=1
+        self.raw=None;self.filtered=None;self.velocity=np.zeros(3);self.epoch+=1;self.history.clear()
     def update(self,t,matrix,*,new_target=False):
         if not np.isfinite(t) or (self.last is not None and t<=self.last):raise ValueError('invalid timestamp')
         dt=None if self.last is None else t-self.last
@@ -52,7 +52,22 @@ class HeadMotion:
         n=np.linalg.norm(step);cap=math.radians(8.)
         if n>cap:step*=cap/n
         predicted=Rotation.from_rotvec(step)*self.filtered
-        return {'raw':describe(r),'filtered':describe(self.filtered),'predicted':describe(predicted),
+        # Sustained net rotation across a short window is less susceptible
+        # to frame-to-frame measurement noise than instantaneous speed.
+        self.history.append((t,r))
+        while len(self.history)>1 and t-self.history[0][0]>.14:self.history.popleft()
+        span=t-self.history[0][0]
+        gain=0.
+        if span>=.06:
+            net=(r*self.history[0][1].inv()).as_rotvec()
+            speed=math.degrees(float(np.linalg.norm(net)))/span
+            path=sum((b[1]*a[1].inv()).magnitude() for a,b in zip(self.history,list(self.history)[1:]))
+            coherence=float(np.linalg.norm(net))/max(path,1e-9)
+            gain=min(1.,max(0.,(speed-15.)/40.))*min(1.,max(0.,(coherence-.35)/.4))
+            # Do not lead in the opposite direction from recent motion.
+            if np.dot(net,self.velocity)<=0:gain=0.
+        adaptive=Rotation.from_rotvec(step*gain)*self.filtered
+        return {'raw':describe(r),'filtered':describe(self.filtered),'predicted':describe(predicted),'adaptive':describe(adaptive),'prediction_gain':gain,
                 'prediction_ms':self.horizon*1000,'epoch':self.epoch,'speed_deg_s':math.degrees(float(np.linalg.norm(self.velocity))),
                 'kind':'inferred_orientation_preview'}
 

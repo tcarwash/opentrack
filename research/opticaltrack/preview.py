@@ -149,6 +149,21 @@ def server_for(publisher,port=0):
         def do_POST(self):
             if not self.host_ok() or self.headers.get('Origin')!='http://'+self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-OpticalTrack-Token',''),token):
                 self.send_error(403);return
+            if self.path=='/head-target':
+                mailbox=getattr(publisher.source,'head_target',None)
+                if mailbox is None or not publisher.thread.is_alive():self.send_error(409);return
+                if self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type')!='application/json':self.send_error(400);return
+                try:
+                    n=int(self.headers.get('Content-Length','0'))
+                    if not 1<=n<=256:raise ValueError('invalid length')
+                    self.connection.settimeout(1.)
+                    data=json.loads(self.rfile.read(n))
+                    if not isinstance(data,dict) or set(data)!={'sequence','x','y'}:raise ValueError('invalid fields')
+                    current=json.loads(publisher.read())
+                    if current.get('status')!='running' or type(data['sequence']) is not int or not 0<=current['sequence']-data['sequence']<=5:raise ValueError('stale selection')
+                    mailbox.put(data['sequence'],data['x'],data['y'])
+                except (ValueError,TypeError,KeyError,OSError):self.send_error(400);return
+                self.reply(b'{"queued":true}','application/json');return
             if self.headers.get('Content-Length','0')!='0' or self.headers.get('Transfer-Encoding'):
                 self.send_error(400);return
             if not publisher.recorder or self.path not in ('/record-start','/record-stop'):

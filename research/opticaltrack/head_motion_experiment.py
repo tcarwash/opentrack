@@ -12,7 +12,7 @@ def run():
         if name=='stationary':truth=np.zeros_like(t)
         elif name=='smooth':truth=25*np.sin(2*np.pi*.45*t)
         else:truth=30*(2/np.pi)*np.arcsin(np.sin(2*np.pi*.8*t))
-        raw=truth+rng.normal(0,1.2,len(t));h=HeadMotion();errors={k:[] for k in ('raw','filtered','predicted')};future={k:[] for k in errors};absent=0
+        raw=truth+rng.normal(0,1.2,len(t));h=HeadMotion();errors={k:[] for k in ('raw','filtered','predicted','adaptive')};future={k:[] for k in errors};absent=0
         for i,(ts,y) in enumerate(zip(t,raw)):
             o=h.update(ts,Rotation.from_euler('y',y,degrees=True).as_matrix())
             if not o:absent+=1;continue

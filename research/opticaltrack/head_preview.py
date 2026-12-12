@@ -40,8 +40,8 @@ class HeadPreview:
         with path.open('rb') as f:
             if hashlib.file_digest(f,'sha256').hexdigest()!=MODEL_SHA:raise ValueError('YuNet model hash mismatch')
         self.detector=cv2.FaceDetectorYN.create(str(path),'',(320,240),.8,.3,500)
-        self.selection=HeadSelection();self.candidate_count=0
-    def infer(self,rgb,t=None):
+        self.selection=HeadSelection();self.candidate_count=0;self.candidate_boxes=[]
+    def infer(self,rgb,t=None,*,target=None):
         import cv2
         h,w=rgb.shape[:2]
         # Half resolution for routine CPU detection, never change pose coordinates.
@@ -61,8 +61,8 @@ class HeadPreview:
             p=row[4:14].reshape(5,2)*[sx,sy]
             if x1-x0<20 or y1-y0<20 or np.any(p<0) or np.any(p[:,0]>=w) or np.any(p[:,1]>=h):continue
             candidates.append(([x0,y0,x1-x0,y1-y0],p,float(row[-1])))
-        self.candidate_count=len(candidates)
-        index=self.selection.choose([c[0] for c in candidates],time.monotonic() if t is None else t,w,h)
+        self.candidate_count=len(candidates);self.candidate_boxes=[c[0] for c in candidates]
+        index=self.selection.choose([c[0] for c in candidates],time.monotonic() if t is None else t,w,h,target=target)
         if index is None:return None
         box,p,score=candidates[index]
         return {'box':box,'points':dict(zip(NAMES,p.tolist())),'score':score,'orientation':orientation(p,w,h)}

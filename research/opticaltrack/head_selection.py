@@ -13,12 +13,18 @@ class HeadSelection:
         if not np.isfinite(hold_s) or hold_s<=0:raise ValueError('invalid hold')
         self.hold_s=hold_s;self.box=None;self.seen=None;self.last=None
         self.state='searching';self.generation=0
-    def choose(self,boxes,t,width,height):
+    def choose(self,boxes,t,width,height,*,target=None):
         if not np.isfinite(t) or (self.last is not None and t<self.last):raise ValueError('invalid time')
         self.last=t
         if self.seen is not None and t-self.seen>self.hold_s:self.box=None;self.seen=None
         chosen=None
-        if self.box is not None:
+        if target is not None:
+            x,y=target
+            hits=[i for i,b in enumerate(boxes) if b[0]<=x<b[0]+b[2] and b[1]<=y<b[1]+b[3]]
+            if len(hits)!=1:
+                self.state='click_ambiguous_or_missed';return None
+            chosen=hits[0];self.state='acquired'
+        elif self.box is not None:
             old=self.box;size=max(old[2],old[3])
             options=[]
             for i,b in enumerate(boxes):
