@@ -27,10 +27,12 @@ def validate_device(device):
     return device
 
 class WebcamSource:
-    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified'):
+    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified',neural_version=None):
         self.device=validate_device(device)
         if type(limit) is not int or not 1<=limit<=18000:raise ValueError('invalid limit')
         if mode not in ("verified","face","auto","head"):raise ValueError("invalid webcam mode")
+        if neural_version is not None and (mode!='head' or neural_version not in ('0.2','0.5')):raise ValueError('neural comparison requires head mode')
+        self.neural_version=neural_version
         self.limit=limit;self.root=model_root;self.mode=mode
         from head_target import TargetMailbox
         self.head_target=TargetMailbox() if mode=="head" else None
@@ -43,6 +45,11 @@ class WebcamSource:
         face=FacePreview() if self.mode in ("face","auto") else None
         from head_preview import HeadPreview
         head=HeadPreview() if self.mode=="head" else None
+        neural=None
+        if self.neural_version:
+            from neural_head import NeuralHead
+            from head_fusion import compare
+            neural=NeuralHead(self.neural_version)
         from head_motion import HeadMotion,LiveRates
         motion=HeadMotion() if head else None;rates=LiveRates()
         from head_translation import TranslationMotion
@@ -61,7 +68,7 @@ class WebcamSource:
                 scale=min(1.,640/w,480/h)
                 if scale<1:bgr=cv2.resize(bgr,(round(w*scale),round(h*scale)))
                 h,w=bgr.shape[:2];rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
-                points={};inferred={};box=None;head_pose=None;head_motion=None;head_translation=None;head_score=None;kind="unavailable";reason="no_face";age=None
+                points={};inferred={};box=None;head_pose=None;head_motion=None;head_translation=None;head_comparison=None;head_score=None;kind="unavailable";reason="no_face";age=None
                 if tracker:
                     relative.clear();track=tracker.update(rgb,t);points=named_points(track)
                     inferred=relative_points(relative.latest,track)
@@ -78,6 +85,10 @@ class WebcamSource:
                     result=head.infer(rgb,t,target=target)
                     if result is not None:
                         box=result['box'];points=result['points'];head_pose=result['orientation'];head_score=result['score']
+                        if neural:
+                            n=neural.infer(rgb,box,1.2 if self.neural_version=='0.5' else 1.0)
+                            head_comparison=compare(head_pose,n,box)
+                            head_comparison['neural']=n
                         kind='head_landmarks';reason='inferred_orientation' if head_pose else 'orientation_unavailable'
                     else:reason=head.selection.state
                     head_motion=motion.update(t,head_pose['R'] if head_pose else None,new_target=head.selection.state=='acquired')
@@ -90,7 +101,7 @@ class WebcamSource:
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
                       'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode(),
-                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_boxes':head.candidate_boxes if head else []}],
+                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_comparison':head_comparison,'head_boxes':head.candidate_boxes if head else []}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
                      'mode':self.mode,'detector_age_s':age,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},

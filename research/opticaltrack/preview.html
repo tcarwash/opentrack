@@ -4,9 +4,9 @@
 *{box-sizing:border-box}body{margin:0;background:#11181e;color:#e4edf2;font:14px system-ui}main{max-width:1480px;margin:auto;padding:20px}header,.toolbar,.stats,.panelhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}h1{font-size:23px;margin:0}h2{font-size:14px;margin:0}small,.muted{color:#9aafba}button,select{font:inherit;background:#263741;border:1px solid #49616d;border-radius:6px;color:#e4edf2;padding:7px 11px}button:focus-visible,select:focus-visible{outline:2px solid #57d2bf}button:hover{background:#344b56}.status{padding:6px 10px;border:1px solid #49616d;border-radius:6px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0}.stat,.panel{background:#19252e;border:1px solid #32444e;border-radius:9px;padding:12px}.value{font-size:24px;font-variant-numeric:tabular-nums;margin-top:4px}.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}.panelhead{justify-content:space-between;margin-bottom:10px}#scene{width:100%;height:clamp(340px,58vh,650px);display:block;touch-action:none;background:#101b22;border-radius:6px}.cameras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cam{border:1px solid #344953;border-radius:6px;overflow:hidden;background:#101b22}.cam canvas{width:100%;aspect-ratio:4/3;display:block}.caminfo{padding:8px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px}.good{color:#57d2bf}.warn{color:#f4b86a}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px}.cal{margin-top:12px;overflow-wrap:anywhere}footer{margin-top:14px}.mono{font:12px ui-monospace,monospace}@media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:420px){main{padding:10px}.cameras{grid-template-columns:1fr}}
 </style></head><body><main>
 <header><div><h1>OpticalTrack <span class="muted">/ spatial preview</span></h1><small>Standalone research workbench</small></div><span class="status" id="state" role="status">Connecting…</span></header>
-<div class="toolbar"><button id="pause">Freeze display</button><button id="reset">Reset orbit</button><button id="recenter" disabled>Recenter head (R)</button><label>Head motion <select id="headlayer"><option value="raw">Raw</option><option value="filtered" selected>Smoothed</option><option value="predicted">Predicted +25 ms</option><option value="adaptive">Adaptive prediction</option></select></label><button id="record" disabled>Record diagnostics</button><small id="targetstatus">Head mode: click a face to select</small><small id="recordstate">Recording disabled</small><label>Layer <select id="layer"><option value="tracks">Tracked joints</option><option value="observations">Raw triangulated positions</option><option value="constrained">Anatomical overlay</option><option value="head_orientation">Head orientation</option><option value="relative_body">Inferred body-relative</option><option value="rigid_poses">Rigid objects (6DoF)</option><option value="point_cloud">Registered depth cloud</option></select></label><label><input id="labels" type="checkbox"> Joint labels</label></div>
+<div class="toolbar"><button id="pause">Freeze display</button><button id="reset">Reset orbit</button><button id="recenter" disabled>Recenter head (R)</button><label>Head motion <select id="headlayer"><option value="raw">Raw</option><option value="filtered" selected>Smoothed</option><option value="predicted">Predicted +25 ms</option><option value="adaptive">Adaptive prediction</option><option value="consensus">Experimental neural blend</option></select></label><button id="record" disabled>Record diagnostics</button><small id="targetstatus">Head mode: click a face to select</small><small id="recordstate">Recording disabled</small><label>Layer <select id="layer"><option value="tracks">Tracked joints</option><option value="observations">Raw triangulated positions</option><option value="constrained">Anatomical overlay</option><option value="head_orientation">Head orientation</option><option value="relative_body">Inferred body-relative</option><option value="rigid_poses">Rigid objects (6DoF)</option><option value="point_cloud">Registered depth cloud</option></select></label><label><input id="labels" type="checkbox"> Joint labels</label></div>
 <section class="stats"><div class="stat"><small>Metric observations</small><div class="value" id="obs">—</div></div><div class="stat"><small>Predicted joints</small><div class="value" id="pred">—</div></div><div class="stat"><small>Matched cameras</small><div class="value" id="matched">—</div></div><div class="stat"><small>Processing per group</small><div class="value" id="ms">—</div></div></section>
-<div class="layout"><section class="panel"><div class="panelhead"><h2>Room-space skeleton</h2><small id="stamp">—</small></div><div id="headreadout" class="mono muted"></div><canvas id="scene" aria-label="Interactive 3D skeleton preview"></canvas><div class="legend"><span class="good">● Observation</span><span class="warn">● Prediction</span><span style="color:#b6a0ef">● Inferred / constrained</span><span class="muted">Missing omitted · drag to orbit</span></div></section>
+<div class="layout"><section class="panel"><div class="panelhead"><h2>Room-space skeleton</h2><small id="stamp">—</small></div><div id="headreadout" class="mono muted"></div><div id="neuralreadout" class="mono muted"></div><canvas id="scene" aria-label="Interactive 3D skeleton preview"></canvas><div class="legend"><span class="good">● Observation</span><span class="warn">● Prediction</span><span style="color:#b6a0ef">● Inferred / constrained</span><span class="muted">Missing omitted · drag to orbit</span></div></section>
 <section class="panel"><div class="panelhead"><h2>Camera previews</h2><small id="source">—</small></div><div id="cams" class="cameras"></div><div id="liveperf" class="mono muted" style="margin-top:8px"></div><div class="cal"><small>Calibration fingerprint</small><div id="cal" class="mono">—</div><small id="calmode">—</small><div><small id="anatomy">Anatomy overlay disabled</small></div></div></section></div>
 <footer class="muted">Local preview only. Physical capture only with explicit webcam selection. No VR output. Metric replay contains reconstructed positions, not camera recordings. Video overlays are 2D only; amber indicates propagated image landmarks.</footer></main>
 <script>
@@ -15,12 +15,12 @@ const recordingToken='__RECORD_TOKEN__';let recording=false;
 const $=id=>document.getElementById(id), c=$('scene'), ctx=c.getContext('2d');
 let current=null, frozen=false, yaw=.45, pitch=.16, drag=null, lastSequence=-1, lastSeen=0, cards=new Map(), busy=false;
 function set(id,value){$(id).textContent=value;}
-let neutral=null,neutralPosition=null,targetEpoch=null,renderTimes=[],requestMs=null;
+let neutral=null,neutralBlend=null,neutralPosition=null,targetEpoch=null,renderTimes=[],requestMs=null;
 function relativeRotation(n,r){return Array.from({length:3},(_,i)=>Array.from({length:3},(_,j)=>n.reduce((v,row,k)=>v+row[i]*r[k][j],0)));}
 function angles(r){const y=Math.asin(Math.max(-1,Math.min(1,-r[2][0]))),regular=Math.abs(Math.cos(y))>1e-6;
  return [Math.atan2(regular?r[2][1]:-r[1][2],regular?r[2][2]:r[1][1]),y,regular?Math.atan2(r[1][0],r[0][0]):0].map(a=>a*180/Math.PI);}
 function headMotion(){return current?.cameras?.[0]?.head_motion||null;}
-function recenter(){const m=headMotion();if(m&&!frozen&&performance.now()-lastSeen<300&&current.status==='running'){neutral=m.filtered.R.map(row=>row.slice());neutralPosition=current.cameras[0].head_translation?.filtered?.slice()||null;draw();}}
+function recenter(){const m=headMotion();if(m&&!frozen&&performance.now()-lastSeen<300&&current.status==='running'){neutral=m.filtered.R.map(row=>row.slice());neutralBlend=current.cameras[0].head_comparison?.orientation?.map(row=>row.slice())||null;neutralPosition=current.cameras[0].head_translation?.filtered?.slice()||null;draw();}}
 $('recenter').onclick=recenter;
 addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='r'&&!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName)){recenter();}});
 $('headlayer').onchange=draw;
@@ -41,12 +41,17 @@ function draw(){
  if(!relative)for(let i=-5;i<=5;i++){let v=i*.25;line([v,0,-1.25],[v,0,1.25],'#2a3d47');line([-1.25,0,v],[1.25,0,v],'#2a3d47');}
  if(headLayer){
   const m=headMotion(),mode=$('headlayer').value;
-  if(!m){set('headreadout','Head orientation unavailable · no extrapolation');ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText('Head orientation unavailable',w/2,h/2);ctx.textAlign='start';return;}
-  const r=neutral?relativeRotation(neutral,m[mode].R):m[mode].R;
+  if(!m){set('headreadout','Head orientation unavailable · no extrapolation');set('neuralreadout','');ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText('Head orientation unavailable',w/2,h/2);ctx.textAlign='start';return;}
+  const comp=current.cameras[0].head_comparison;
+  set('neuralreadout',comp?'Neural comparison: '+comp.state+(comp.neural?' · Model σ '+comp.neural.sigma_deg.toFixed(1)+'°':'')+(comp.disagreement_deg!=null?' · Difference '+comp.disagreement_deg.toFixed(1)+'°':''):'Neural comparison disabled or unavailable');
+  const rr=mode==='consensus'?comp?.orientation:m[mode]?.R;
+  if(!rr){set('headreadout','Selected orientation unavailable');return;}
+  const ref=mode==='consensus'?neutralBlend:neutral;
+  const r=ref?relativeRotation(ref,rr):rr;
   const a=angles(r);
   const position=current.cameras[0].head_translation;
   const p=position&&neutralPosition&&neutralPosition[2]>0?(mode==='raw'?position.raw:position.filtered).map((x,i)=>(x-neutralPosition[i])/neutralPosition[2]):null;
-  set('headreadout',(neutral?'Recentered':'Camera-relative')+' · '+mode+' · Yaw '+a[1].toFixed(1)+'° · Pitch '+a[0].toFixed(1)+'° · Roll '+a[2].toFixed(1)+'°'+(p?' · Relative XYZ '+p.map(x=>(100*x).toFixed(1)+'%').join(' / '):' · Recenter for relative XYZ'));
+  set('headreadout',(ref?'Recentered':'Camera-relative')+' · '+mode+' · Yaw '+a[1].toFixed(1)+'° · Pitch '+a[0].toFixed(1)+'° · Roll '+a[2].toFixed(1)+'°'+(p?' · Relative XYZ '+p.map(x=>(100*x).toFixed(1)+'%').join(' / '):' · Recenter for relative XYZ'));
   // Convert optical axes to the display's right/up/back coordinate convention.
   const v=p=>[p[0],-p[1],-p[2]];
   const offset=p?v(p).map(x=>x*2):[0,0,0];
@@ -57,7 +62,7 @@ function draw(){
   for(let k=0;k<3;k++){const p=[0,0,0];p[k]=.5;line(offset,transform(p),['#ef7070','#65cc89','#76aaff'][k],3);}
   return;
  }
- set('headreadout','');
+ set('headreadout','');set('neuralreadout','');
  if(!current||!current.tracks)return;
  if(['video','webcam','webcam_group'].includes(current.mode)&&(!relative||!Object.keys(current.relative_body||{}).length)){ctx.fillStyle='#9aafba';ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillText(relative?'Current-frame inferred pose unavailable':'2D video tracking — metric room pose unavailable',w/2,h/2);ctx.textAlign='start';return;}
  const layer=$('layer').value;
@@ -97,12 +102,12 @@ function updateCameras(s){
 }
 function show(s){
  const first=current===null||current.mode!==s.mode||current.image_track?.mode!==s.image_track?.mode||s.sequence<lastSequence;
- if(first){neutral=null;neutralPosition=null;targetEpoch=null;renderTimes=[];}
+ if(first){neutral=null;neutralBlend=null;neutralPosition=null;targetEpoch=null;renderTimes=[];}
  current=s;lastSequence=s.sequence;lastSeen=performance.now();
  if(s.image_track?.mode==='head'){
   if(first)$('layer').value='head_orientation';
   const epoch=s.image_track.head_target_epoch;
-  if(epoch!==targetEpoch){neutral=null;neutralPosition=null;targetEpoch=epoch;}
+  if(epoch!==targetEpoch){neutral=null;neutralBlend=null;neutralPosition=null;targetEpoch=epoch;}
  }
  $('recenter').disabled=!headMotion()||frozen||s.status!=='running';
  livePerf();
