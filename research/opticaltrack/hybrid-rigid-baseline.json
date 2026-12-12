@@ -1,0 +1,50 @@
+{
+  "smooth_1": {
+    "frames": 18,
+    "accepted": 18,
+    "flow_frames": 0,
+    "recognition_calls": 18,
+    "p95_mm": 0.17280530326609508,
+    "p95_deg": 0.07837518184908607,
+    "median_ms": 326.06423896504566,
+    "mean_ms": 376.22709560673684,
+    "p95_ms": 657.7359188173431,
+    "single_surface_accepts": 0
+  },
+  "smooth_4": {
+    "frames": 18,
+    "accepted": 18,
+    "flow_frames": 13,
+    "recognition_calls": 5,
+    "p95_mm": 0.9686212454960077,
+    "p95_deg": 0.13114441383927328,
+    "median_ms": 55.78095599776134,
+    "mean_ms": 137.38829438807443,
+    "p95_ms": 417.99120092764497,
+    "single_surface_accepts": 0
+  },
+  "stress_1": {
+    "frames": 18,
+    "accepted": 17,
+    "flow_frames": 0,
+    "recognition_calls": 18,
+    "p95_mm": 0.494203503346929,
+    "p95_deg": 0.1433653312941658,
+    "median_ms": 218.42014702269807,
+    "mean_ms": 228.1860417764013,
+    "p95_ms": 332.982492930023,
+    "single_surface_accepts": 0
+  },
+  "stress_4": {
+    "frames": 18,
+    "accepted": 17,
+    "flow_frames": 12,
+    "recognition_calls": 6,
+    "p95_mm": 1.3629289461546623,
+    "p95_deg": 0.21959032159603767,
+    "median_ms": 43.10720699140802,
+    "mean_ms": 116.65284627168957,
+    "p95_ms": 377.515741076786,
+    "single_surface_accepts": 0
+  }
+}

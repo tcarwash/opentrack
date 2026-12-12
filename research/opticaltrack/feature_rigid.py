@@ -32,7 +32,7 @@ class TextureModel:
             points.extend(xyz);desc.extend(d);ids.extend([i]*len(k))
         self.xyz=np.asarray(points);self.descriptors=np.asarray(desc,np.float32);self.ids=np.asarray(ids)
         if np.linalg.svd(self.xyz-self.xyz.mean(axis=0),compute_uv=False)[-1]<.005:raise ValueError('need noncoplanar texture features')
-    def estimate(self,camera,rgb,*,ratio=.72,gate_px=2.5):
+    def match(self,camera,rgb,*,ratio=.72,gate_px=2.5):
         import cv2
         if rgb.shape[:2]!=(camera.height,camera.width) or not 0<ratio<1 or not np.isfinite(gate_px) or gate_px<=0:raise ValueError('invalid camera or match gates')
         k,d=self.sift.detectAndCompute(gray(rgb),None)
@@ -42,8 +42,12 @@ class TextureModel:
         backward={m.queryIdx:m.trainIdx for m in bf.match(d,self.descriptors)}
         good=[m for pair in forward if len(pair)==2 for m,n in [pair] if m.distance<ratio*n.distance and backward.get(m.trainIdx)==m.queryIdx]
         if len(good)<12:return None
-        idx=np.array([m.queryIdx for m in good]);x=self.xyz[idx];ids=self.ids[idx]
-        uv=camera.undistort([k[m.trainIdx].pt for m in good])
+        idx=np.array([m.queryIdx for m in good]); pixels=np.array([k[m.trainIdx].pt for m in good])
+        return idx,pixels
+
+    def solve(self,camera,idx,pixels,*,gate_px=2.5):
+        x=self.xyz[idx];ids=self.ids[idx]
+        uv=camera.undistort(pixels)
         fit=rigid_pose(x,uv,camera.camera.K,gate_px=gate_px)
         if fit is None:return None
         r,t,keep,rms=fit
@@ -51,4 +55,10 @@ class TextureModel:
         _,counts=np.unique(ids[keep],return_counts=True)
         if np.sum(counts>=4)<2:return None
         c=camera.camera
-        return FeaturePose(c.R.T@(t-c.t),c.R.T@r,len(keep),int(np.sum(counts>=4)),rms)
+        return FeaturePose(c.R.T@(t-c.t),c.R.T@r,len(keep),int(np.sum(counts>=4)),rms),idx[keep],pixels[keep]
+
+    def estimate(self,camera,rgb,*,ratio=.72,gate_px=2.5):
+        matched=self.match(camera,rgb,ratio=ratio,gate_px=gate_px)
+        if matched is None:return None
+        result=self.solve(camera,*matched,gate_px=gate_px)
+        return result[0] if result is not None else None
