@@ -1,0 +1,28 @@
+{
+  "sync": {
+    "frames": 90,
+    "body_frames": 90,
+    "median_processing_ms": 76.06834446778521,
+    "p95_processing_ms": 95.5440136254765,
+    "actual_update_fps": 12.547475914172997,
+    "p95_lateness_ms": 3960.8776816690806,
+    "median_anchor_age_ms": 0.0
+  },
+  "async": {
+    "frames": 90,
+    "body_frames": 84,
+    "median_processing_ms": 9.05444851377979,
+    "p95_processing_ms": 28.04142336244695,
+    "actual_update_fps": 30.041257020420105,
+    "p95_lateness_ms": 3.5792831564322105,
+    "median_anchor_age_ms": 132.27508898125961,
+    "worker": {
+      "submitted": 90,
+      "replaced": 49,
+      "completed": 39,
+      "pending": 1
+    },
+    "accepted": 39,
+    "rejected": 0
+  }
+}

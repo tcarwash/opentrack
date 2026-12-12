@@ -1,0 +1,44 @@
+import unittest
+import numpy as np
+from async_body import AsyncBody
+from async_inference import Result
+from body_live import BodyLive
+from test_body_live import Detector,pose
+
+class Worker:
+    def __init__(self):self.seq=0;self.result=None
+    def submit(self,rgb,t):self.seq+=1;return self.seq
+    def poll(self,*,after_sequence,now_capture_s,max_age_s):
+        return self.result if self.result and self.result.sequence>after_sequence else None
+
+def flow(a,b,p):return p+[2,0],np.ones(len(p),bool)
+class AsyncBodyTests(unittest.TestCase):
+    def test_delayed_two_bodies(self):
+        w=Worker();h=AsyncBody(w,flow=flow)
+        im=np.zeros((480,640,3),np.uint8)
+        d=Detector();d.poses=[pose(150),pose(450)]
+        rows=BodyLive(d).update(im,0)
+        self.assertEqual(h.update(im,0),[])
+        w.result=Result(1,0,0,rows,None)
+        out=h.update(im,.03)
+        self.assertEqual(len(out),2)
+        self.assertEqual(out[0]['landmarks']['left_shoulder'][0],132)
+        self.assertEqual(out[0]['kind'],'flow')
+        self.assertEqual(out[0]['relative_body'],{})
+        self.assertTrue(out[0]['relative_body_delayed'])
+        w.result=Result(2,.03,0,[],None)
+        self.assertEqual(h.update(im,.06),[])
+    def test_expired_and_gap(self):
+        w=Worker();h=AsyncBody(w,flow=flow)
+        im=np.zeros((480,640,3),np.uint8)
+        d=Detector();d.poses=[pose(150)]
+        rows=BodyLive(d).update(im,0)
+        h.update(im,0);w.result=Result(1,0,0,rows,None)
+        self.assertEqual(h.update(im,.3),[])
+    def test_failed_flow(self):
+        w=Worker();h=AsyncBody(w,flow=lambda a,b,p:(p,np.zeros(len(p),bool)))
+        im=np.zeros((480,640,3),np.uint8)
+        d=Detector();d.poses=[pose(150)]
+        rows=BodyLive(d).update(im,0)
+        h.update(im,0);w.result=Result(1,0,0,rows,None)
+        self.assertEqual(h.update(im,.03),[])
