@@ -28,7 +28,7 @@ function livePerf(){
  const d=current?.live_diagnostics;if(!d){set('liveperf','');return;}
  const now=performance.now();renderTimes=renderTimes.filter(t=>now-t<=2000);
  const fps=renderTimes.length>1?(renderTimes.length-1)*1000/(renderTimes.at(-1)-renderTimes[0]):null;
- set('liveperf','Processed '+(d.processed_fps==null?'—':d.processed_fps.toFixed(1))+' FPS · Display '+(fps==null?'—':fps.toFixed(1))+' FPS · Processing P95 '+d.processing_p95_ms.toFixed(1)+' ms · Available '+(100*d.availability).toFixed(0)+'% · Request '+(requestMs==null?'—':requestMs.toFixed(1))+' ms');
+ set('liveperf','Processed '+(d.processed_fps==null?'—':d.processed_fps.toFixed(1))+' FPS · Display '+(fps==null?'—':fps.toFixed(1))+' FPS · Processing P95 '+d.processing_p95_ms.toFixed(1)+' ms · Available '+(100*d.availability).toFixed(0)+'% · Request '+(requestMs==null?'—':requestMs.toFixed(1))+' ms'+(d.sharpness==null?'':' · Sharpness '+d.sharpness.toFixed(0)+(d.sharpness_drop?' ↓ possible blur':'')+' · Focus '+(d.manual_focus==null?'unchanged':d.manual_focus)));
 }
 
 function draw(){
@@ -129,7 +129,7 @@ function show(s){
  set('matched',s.matched===null?'—':s.matched.length+'/'+s.camera_count);set('ms',s.processing_ms.toFixed(1)+' ms');set('stamp','Frame '+s.sequence+' · '+s.capture_s.toFixed(2)+' s · '+s.clock_note);
  set('source',s.mode==='synthetic'?'Rendered targets':['video','webcam','webcam_group'].includes(s.mode)?s.mode+' · '+s.image_track.count+' 2D points · '+s.image_track.kind+(s.image_track.person_count!=null?' · '+s.image_track.person_count+' bodies':'')+(s.image_track.head_candidates!=null?' · '+s.image_track.head_candidates+' candidates · '+s.image_track.head_selection:''):s.mode==='multi_video'?'Calibrated video group':s.mode==='rigid_demo'?'Rendered rigid fixture':s.point_cloud?'Registered depth · '+s.point_cloud.xyz_m.length+' points':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
  const a=s.image_track?.body_async_diagnostics;
- set('targetstatus',a?'Async: '+a.last_result+' · '+a.nonempty_results+' body / '+a.empty_results+' empty / '+a.rejected_results+' rejected'+(a.last_result_age_ms==null?'':' · result age '+Math.round(a.last_result_age_ms)+' ms'):'Head mode: click a face to select');
+ if(a)set('targetstatus','Async: '+a.last_result+' · '+a.nonempty_results+' body / '+a.empty_results+' empty / '+a.rejected_results+' rejected'+(a.last_result_age_ms==null?'':' · result age '+Math.round(a.last_result_age_ms)+' ms'));else if(s.image_track?.mode!=='head')set('targetstatus','');
  set('anatomy',s.point_cloud?'Depth valid: '+(100*s.point_cloud.valid_fraction).toFixed(1)+'% · RGB/depth skew '+(1000*s.point_cloud.skew_s).toFixed(1)+' ms':s.rigid_poses?'Rigid poses: '+Object.keys(s.rigid_poses).length:s.anatomy?'Anatomy: '+s.anatomy.state+' · '+s.anatomy.collected+'/'+s.anatomy.required+' calibration frames · '+s.anatomy.segments+' segments':'Anatomy overlay disabled');
  if(first&&s.image_track?.mode==='body')$('layer').value='body_people';
  if(['video','webcam','webcam_group'].includes(s.mode)&&first&&!['head','body'].includes(s.image_track?.mode))$('layer').value='relative_body';

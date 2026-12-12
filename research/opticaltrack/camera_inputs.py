@@ -27,14 +27,14 @@ def validate_device(device):
     return device
 
 class WebcamSource:
-    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified',neural_version=None,max_people=1,body_tiles=False,body_async=False):
+    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified',neural_version=None,max_people=1,body_tiles=False,body_async=False,focus=None):
         self.device=validate_device(device)
         if type(limit) is not int or not 1<=limit<=18000:raise ValueError('invalid limit')
         if mode not in ("verified","face","auto","head","body"):raise ValueError("invalid webcam mode")
         if neural_version is not None and (mode!='head' or neural_version not in ('0.2','0.5')):raise ValueError('neural comparison requires head mode')
         if type(max_people) is not int or not 1<=max_people<=4:raise ValueError("invalid max people")
         self.max_people=max_people;self.body_tiles=bool(body_tiles);self.body_async=bool(body_async)
-        self.neural_version=neural_version
+        self.neural_version=neural_version;self.focus=focus
         self.limit=limit;self.root=model_root;self.mode=mode
         from head_target import TargetMailbox
         self.head_target=TargetMailbox() if mode=="head" else None
@@ -68,11 +68,15 @@ class WebcamSource:
         motion=HeadMotion() if head else None;rates=LiveRates()
         from head_translation import TranslationMotion
         translation=TranslationMotion() if head else None
+        from camera_focus import FocusLock,SharpnessMonitor
+        lock=FocusLock(self.device,self.focus) if self.focus is not None else None
+        sharpness=SharpnessMonitor()
         cap=cv2.VideoCapture(self.device,cv2.CAP_V4L2)
         try:
             if not cap.isOpened():raise RuntimeError('unable to open selected webcam')
             cap.set(cv2.CAP_PROP_FRAME_WIDTH,640);cap.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
             cap.set(cv2.CAP_PROP_FPS,30);cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
+            if lock:lock.start()
             origin=time.monotonic()
             for i in range(self.limit):
                 ok,bgr=cap.read();t=time.monotonic()-origin
@@ -113,8 +117,10 @@ class WebcamSource:
                     head_translation=translation.update(t,head_pose if head_motion else None,head.selection.generation)
                 ok,jpeg=cv2.imencode('.jpg',bgr,[cv2.IMWRITE_JPEG_QUALITY,80])
                 if not ok:raise RuntimeError('JPEG failure')
+                quality=sharpness.update(rgb)
                 processing=(time.perf_counter()-tick)*1000
                 diagnostics=rates.update(t,processing,head_motion is not None if head else bool(points))
+                diagnostics.update(quality);diagnostics["manual_focus"]=self.focus
                 yield {'mode':'webcam','sequence':i,'capture_s':t,'calibration_id':None,
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
@@ -126,5 +132,8 @@ class WebcamSource:
                   'processing_ms':processing,'live_diagnostics':diagnostics,
                   'clock_note':'host arrival time; not exposure time'}
         finally:
-            cap.release()
-            if self.body_async and body:body.close()
+            try:
+                if lock:lock.close()
+            finally:
+                cap.release()
+                if self.body_async and body:body.close()
