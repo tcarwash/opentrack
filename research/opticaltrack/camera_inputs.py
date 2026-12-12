@@ -45,6 +45,7 @@ class WebcamSource:
         try:
             if not cap.isOpened():raise RuntimeError('unable to open selected webcam')
             cap.set(cv2.CAP_PROP_FRAME_WIDTH,640);cap.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
+            cap.set(cv2.CAP_PROP_FPS,30);cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
             origin=time.monotonic()
             for i in range(self.limit):
                 ok,bgr=cap.read();t=time.monotonic()-origin
@@ -66,12 +67,12 @@ class WebcamSource:
                         kind="face_region";reason="single_frontal_face_candidate"
                     elif not tracker:reason="no_unique_face"
                 if head:
-                    result=head.infer(rgb)
+                    result=head.infer(rgb,t)
                     if result is not None:
                         box=result['box'];points=result['points'];head_pose=result['orientation'];head_score=result['score']
                         kind='head_landmarks';reason='inferred_orientation' if head_pose else 'orientation_unavailable'
-                    else:reason='no_unique_face'
-                ok,jpeg=cv2.imencode('.jpg',bgr)
+                    else:reason=head.selection.state
+                ok,jpeg=cv2.imencode('.jpg',bgr,[cv2.IMWRITE_JPEG_QUALITY,80])
                 if not ok:raise RuntimeError('JPEG failure')
                 yield {'mode':'webcam','sequence':i,'capture_s':t,'calibration_id':None,
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
@@ -80,7 +81,7 @@ class WebcamSource:
                       'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
-                     'mode':self.mode,'detector_age_s':age,'head_score':head_score},
+                     'mode':self.mode,'detector_age_s':age,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None},
                   'processing_ms':(time.perf_counter()-tick)*1000,
                   'clock_note':'host arrival time; not exposure time'}
         finally:cap.release()

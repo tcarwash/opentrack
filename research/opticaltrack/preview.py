@@ -111,7 +111,7 @@ class Publisher:
         try:
             for row in iterator:
                 if last is not None:
-                    delta=row['capture_s']-last if row['mode'] in ('replay','video','multi_video','rgbd_replay') else self.period
+                    delta=row['capture_s']-last if row['mode'] in ('replay','video','multi_video','rgbd_replay') else 0. if row['mode']=='webcam' else self.period
                     if row['mode']=='video': delta/=row['image_track']['playback_rate']
                     due+=max(0.,delta)
                     if self.stop.wait(max(0.,due-time.monotonic())): return

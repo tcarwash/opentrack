@@ -46,7 +46,7 @@ function updateCameras(s){
  for(const cam of s.cameras){
   let card=cards.get(cam.id);
   if(!card){const wrap=document.createElement('div');wrap.className='cam';const cv=document.createElement('canvas'),info=document.createElement('div'),name=document.createElement('span'),diag=document.createElement('span');info.className='caminfo';name.textContent=cam.id;info.append(name,diag);wrap.append(cv,info);$('cams').append(wrap);card={cv,diag,token:0};cards.set(cam.id,card);}
-  const {cv,diag}=card;cv.width=cam.width;cv.height=cam.height;const g=cv.getContext('2d');const token=++card.token;
+  const {cv,diag}=card;if(cv.width!==cam.width)cv.width=cam.width;if(cv.height!==cam.height)cv.height=cam.height;const g=cv.getContext('2d');const token=++card.token;
   const matched=s.matched===null?'group not recorded':s.matched.includes(cam.id)?'matched':'excluded';
   diag.textContent=cam.jpeg?Object.keys(cam.landmarks).length+' landmarks · '+(cam.landmark_kind||matched):(cam.source_state||'no image recorded');
   diag.className=matched==='excluded'?'warn':'muted';
@@ -58,7 +58,7 @@ function show(s){
  current=s;lastSequence=s.sequence;lastSeen=performance.now();
  set('obs',Object.keys(s.observations).length);set('pred',Object.values(s.tracks).filter(x=>x.kind==='prediction').length);
  set('matched',s.matched===null?'—':s.matched.length+'/'+s.camera_count);set('ms',s.processing_ms.toFixed(1)+' ms');set('stamp','Frame '+s.sequence+' · '+s.capture_s.toFixed(2)+' s · '+s.clock_note);
- set('source',s.mode==='synthetic'?'Rendered targets':['video','webcam','webcam_group'].includes(s.mode)?s.mode+' · '+s.image_track.count+' 2D points · '+s.image_track.kind:s.mode==='multi_video'?'Calibrated video group':s.mode==='rigid_demo'?'Rendered rigid fixture':s.point_cloud?'Registered depth · '+s.point_cloud.xyz_m.length+' points':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
+ set('source',s.mode==='synthetic'?'Rendered targets':['video','webcam','webcam_group'].includes(s.mode)?s.mode+' · '+s.image_track.count+' 2D points · '+s.image_track.kind+(s.image_track.head_candidates!=null?' · '+s.image_track.head_candidates+' candidates · '+s.image_track.head_selection:''):s.mode==='multi_video'?'Calibrated video group':s.mode==='rigid_demo'?'Rendered rigid fixture':s.point_cloud?'Registered depth · '+s.point_cloud.xyz_m.length+' points':'Metric replay');set('cal',s.calibration_id||'Not calibrated');set('calmode',s.calibration_kind+' calibration · no physical verification');
  set('anatomy',s.point_cloud?'Depth valid: '+(100*s.point_cloud.valid_fraction).toFixed(1)+'% · RGB/depth skew '+(1000*s.point_cloud.skew_s).toFixed(1)+' ms':s.rigid_poses?'Rigid poses: '+Object.keys(s.rigid_poses).length:s.anatomy?'Anatomy: '+s.anatomy.state+' · '+s.anatomy.collected+'/'+s.anatomy.required+' calibration frames · '+s.anatomy.segments+' segments':'Anatomy overlay disabled');
  if(['video','webcam','webcam_group'].includes(s.mode)&&lastSequence===0)$('layer').value='relative_body';
  if(s.association&&'person_count' in s.association&&$('layer').value==='tracks')$('layer').value='observations';
@@ -83,5 +83,5 @@ $('pause').onclick=()=>{frozen=!frozen;$('pause').textContent=frozen?'Resume dis
 $('reset').onclick=()=>{yaw=.45;pitch=.16;draw();};$('layer').onchange=draw;$('labels').onchange=draw;
 c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);};
 c.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.008;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw();};
-c.onpointerup=c.onpointercancel=()=>{drag=null;};addEventListener('resize',draw);draw();poll();setInterval(poll,200);recordStatus();setInterval(recordStatus,1000);
+c.onpointerup=c.onpointercancel=()=>{drag=null;};addEventListener('resize',draw);draw();poll();setInterval(poll,33);recordStatus();setInterval(recordStatus,1000);
 </script></body></html>

@@ -5,6 +5,8 @@ Use image coordinates (+x right, +y down, +z forward) for the model.
 """
 from pathlib import Path
 import hashlib
+import time
+from head_selection import HeadSelection
 import numpy as np
 MODEL_SHA='8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'
 NAMES=('right_eye','left_eye','nose','right_mouth','left_mouth')
@@ -38,7 +40,8 @@ class HeadPreview:
         with path.open('rb') as f:
             if hashlib.file_digest(f,'sha256').hexdigest()!=MODEL_SHA:raise ValueError('YuNet model hash mismatch')
         self.detector=cv2.FaceDetectorYN.create(str(path),'',(320,240),.8,.3,500)
-    def infer(self,rgb):
+        self.selection=HeadSelection();self.candidate_count=0
+    def infer(self,rgb,t=None):
         import cv2
         h,w=rgb.shape[:2]
         # Half resolution for routine CPU detection, never change pose coordinates.
@@ -48,13 +51,18 @@ class HeadPreview:
         _,faces=self.detector.detect(bgr)
         if faces is None and float(bgr.mean())<85.:
             _,faces=self.detector.detect(cv2.convertScaleAbs(bgr,alpha=1.7))
-        if faces is None or len(faces)!=1:return None
-        row=np.asarray(faces[0],float)
-        if row.shape!=(15,) or not np.isfinite(row).all():return None
         sx,sy=w/sw,h/sh
-        x,y,a,b=row[:4]*[sx,sy,sx,sy]
-        x0,y0=max(0,int(x)),max(0,int(y));x1,y1=min(w,int(x+a)),min(h,int(y+b))
-        p=row[4:14].reshape(5,2)*[sx,sy]
-        if x1-x0<20 or y1-y0<20 or np.any(p<0) or np.any(p[:,0]>=w) or np.any(p[:,1]>=h):return None
-        return {'box':[x0,y0,x1-x0,y1-y0],'points':dict(zip(NAMES,p.tolist())),'score':float(row[-1]),
-                'orientation':orientation(p,w,h)}
+        candidates=[]
+        for row in ([] if faces is None else faces):
+            row=np.asarray(row,float)
+            if row.shape!=(15,) or not np.isfinite(row).all():continue
+            x,y,a,b=row[:4]*[sx,sy,sx,sy]
+            x0,y0=max(0,int(x)),max(0,int(y));x1,y1=min(w,int(x+a)),min(h,int(y+b))
+            p=row[4:14].reshape(5,2)*[sx,sy]
+            if x1-x0<20 or y1-y0<20 or np.any(p<0) or np.any(p[:,0]>=w) or np.any(p[:,1]>=h):continue
+            candidates.append(([x0,y0,x1-x0,y1-y0],p,float(row[-1])))
+        self.candidate_count=len(candidates)
+        index=self.selection.choose([c[0] for c in candidates],time.monotonic() if t is None else t,w,h)
+        if index is None:return None
+        box,p,score=candidates[index]
+        return {'box':box,'points':dict(zip(NAMES,p.tolist())),'score':score,'orientation':orientation(p,w,h)}
