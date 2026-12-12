@@ -85,7 +85,8 @@ class WebcamSource:
                 points={};inferred={};people=[];image_edges=IMAGE_EDGES;box=None;head_pose=None;head_motion=None;head_translation=None;head_comparison=None;head_score=None;kind="unavailable";reason="no_face";age=None
                 if body:
                     people=body.update(rgb,t);points,image_edges=flatten(people)
-                    kind=('body_flow' if self.body_async else 'body_landmarks') if people else 'unavailable';reason=('bounded_async_body' if self.body_async else 'current_body_detections') if people else 'no_body_detected'
+                    kind=('body_flow' if self.body_async else 'body_landmarks') if points else 'delayed_body_only' if people else 'unavailable'
+                    reason=('bounded_async_body' if points else 'delayed_skeleton_only' if people else body.state) if self.body_async else ('current_body_detections' if people else 'no_body_detected')
                 if tracker:
                     relative.clear();track=tracker.update(rgb,t);points=named_points(track)
                     inferred=relative_points(relative.latest,track)
@@ -121,7 +122,7 @@ class WebcamSource:
                       'landmark_kind':kind,'image_edges':image_edges,'people':people,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_comparison':head_comparison,'head_boxes':head.candidate_boxes if head else []}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
-                     'mode':self.mode,'detector_age_s':age,'person_count':len(people) if body else None,'body_async_stats':body.worker.stats if self.body_async and body else None,'body_recovery_attempts':body.recovery_attempts if body else None,'body_recovery_accepted':body.recovery_accepted if body else None,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},
+                     'mode':self.mode,'detector_age_s':age,'person_count':len(people) if body else None,'body_async_stats':body.worker.stats if self.body_async and body else None,'body_async_diagnostics':body.diagnostics if self.body_async and body else None,'body_recovery_attempts':body.recovery_attempts if body else None,'body_recovery_accepted':body.recovery_accepted if body else None,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},
                   'processing_ms':processing,'live_diagnostics':diagnostics,
                   'clock_note':'host arrival time; not exposure time'}
         finally:

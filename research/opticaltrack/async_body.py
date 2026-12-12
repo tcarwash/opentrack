@@ -20,6 +20,8 @@ class AsyncBody:
         self.worker=worker;self.max_age=max_age;self.max_gap=max_gap;self.flow=flow
         self.history=deque(maxlen=10);self.last=None;self.consumed=0;self.anchor=None;self.rows=[]
         self.accepted=0;self.rejected=0
+        self.anchor_rows=[];self.preview_age=.35;self.state="waiting_for_inference"
+        self.nonempty=0;self.empty=0;self.errors=0;self.last_result_age_ms=None
         self.recovery_attempts=None;self.recovery_accepted=None
     def close(self):self.worker.close()
     def propagate(self,rows,frames):
@@ -44,27 +46,36 @@ class AsyncBody:
     def update(self,rgb,t):
         if not np.isfinite(t) or (self.last is not None and t<=self.last):raise ValueError('invalid time')
         if self.history and (t-self.last>self.max_gap or rgb.shape!=self.history[-1][2].shape):
-            self.history.clear();self.rows=[];self.anchor=None
+            self.history.clear();self.rows=[];self.anchor=None;self.anchor_rows=[];self.state="capture_gap"
         self.last=t
         seq=self.worker.submit(rgb,t);self.history.append((seq,t,rgb.copy()))
         if self.anchor is not None:
-            if t-self.anchor>self.max_age:self.rows=[];self.anchor=None
+            if t-self.anchor>self.preview_age:self.rows=[];self.anchor=None;self.anchor_rows=[]
+            elif t-self.anchor>self.max_age:self.rows=[]
             elif len(self.history)>1:self.rows=self.propagate(self.rows,list(self.history)[-2:])
         result=self.worker.poll(after_sequence=self.consumed,now_capture_s=t,max_age_s=10.)
         if result is not None:
             self.consumed=result.sequence
             frames=list(self.history)
             idx=next((i for i,f in enumerate(frames) if f[0]==result.sequence and f[1]==result.capture_s),None)
-            if result.error or idx is None or not 0<=t-result.capture_s<=self.max_age:
-                self.rejected+=1
+            self.last_result_age_ms=1000*(t-result.capture_s)
+            if result.error:
+                self.errors+=1;self.rejected+=1;self.state="inference_error"
+                self.rows=[];self.anchor_rows=[];self.anchor=None
+            elif idx is None or not 0<=t-result.capture_s<=self.preview_age:
+                self.rejected+=1;self.state="result_expired"
             else:
                 # Fresh empty detection invalidates old track; do not silently keep it.
                 rows=deepcopy(result.value or [])
                 for row in rows:
                     row['anchor_count']=len(row['landmarks'])
                     row['relative_body_delayed']=row.pop('relative_body',{})
-                self.rows=self.propagate(rows,frames[idx:]);self.anchor=result.capture_s
+                self.anchor_rows=deepcopy(rows)
+                self.rows=self.propagate(rows,frames[idx:]) if t-result.capture_s<=self.max_age else []
+                self.anchor=result.capture_s
                 self.accepted+=1
+                if rows:self.nonempty+=1;self.state="neural_detection"
+                else:self.empty+=1;self.state="neural_no_body"
         out=deepcopy(self.rows)
         for row in out:
             row['detector_age_s']=t-self.anchor
@@ -72,4 +83,16 @@ class AsyncBody:
                 row['kind']='flow'
                 row['relative_body']={}
             else:row['relative_body']=row['relative_body_delayed']
+        if self.anchor is not None and t-self.anchor<=self.preview_age:
+            visible={r['id'] for r in out}
+            for row in self.anchor_rows:
+                if row['id'] not in visible and row['relative_body_delayed']:
+                    delayed=deepcopy(row)
+                    delayed.update(kind='delayed_detection',landmarks={},relative_body={},box=None,detector_age_s=t-self.anchor)
+                    out.append(delayed)
         return out
+
+    @property
+    def diagnostics(self):
+        return {'last_result':self.state,'nonempty_results':self.nonempty,'empty_results':self.empty,
+                'rejected_results':self.rejected,'inference_errors':self.errors,'last_result_age_ms':self.last_result_age_ms}
