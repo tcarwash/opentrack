@@ -8,6 +8,7 @@ from zoo_pose import semantic_pixels
 from hybrid_pose import ImageTrack
 from relative_preview import relative_points
 from video_preview import IMAGE_EDGES
+from body_continuity import torso_cost,ArmConsistency,TORSO
 
 @dataclass
 class Detection:
@@ -52,22 +53,47 @@ def cost(a,b):
     return float(np.median(ds))
 
 class BodyLive:
-    def __init__(self,detector,*,max_people=4,hold_s=.5):
-        self.detector=detector;self.max_people=max_people;self.hold=hold_s
-        self.tracks={};self.next_id=1;self.last=None
+    def __init__(self,detector,*,max_people=4,hold_s=.5,recover=True):
+        self.detector=detector;self.max_people=max_people;self.hold=hold_s;self.recover=bool(recover);self.recovery_attempts=0;self.recovery_accepted=0
+        self.tracks={};self.arm_checks={};self.next_id=1;self.last=None
     def update(self,rgb,t):
         if not np.isfinite(t) or (self.last is not None and t<=self.last):raise ValueError('invalid time')
         self.last=t;h,w=rgb.shape[:2]
         candidates=[d for p in self.detector.infer(rgb) if (d:=convert(p,w,h)) is not None][:self.max_people]
         self.tracks={k:v for k,v in self.tracks.items() if t-v[0]<=self.hold}
+        self.arm_checks={k:v for k,v in self.arm_checks.items() if k in self.tracks}
+        recovered=set()
+        # A single bounded retry per frame for a recently missing torso.
+        # Avoid cutting off raised arms: retain the full image height.
+        if self.recover and len(candidates)<self.max_people:
+            for seen,d in sorted(self.tracks.values(),key=lambda v:v[0],reverse=True):
+                if t-seen>.25 or any(torso_cost(d,c)<=.25 for c in candidates):continue
+                torso=np.array([d.points[k] for k in TORSO if k in d.points])
+                if len(torso)<2:continue
+                center=float(np.mean(torso[:,0]))
+                extent=max(100.,float(np.max(np.linalg.norm(torso[:,None]-torso[None,:],axis=2)))*2.2)
+                x0=max(0,int(center-extent));x1=min(w,int(center+extent))
+                if not 120<=x1-x0<=.9*w:continue
+                self.recovery_attempts+=1
+                from zoo_pose import PoseObservation
+                matches=[]
+                for p in self.detector.infer(rgb[:,x0:x1]):
+                    q=np.asarray(p.pixels,float).copy()
+                    inside=(q[:,0]>=0)&(q[:,0]<x1-x0)&(q[:,1]>=0)&(q[:,1]<h)
+                    q[~inside,2:]=0;q[:,0]+=x0
+                    c=convert(PoseObservation(q,p.relative_body,p.confidence),w,h)
+                    if c is not None and torso_cost(d,c)<=.20 and not any(torso_cost(c,a)<=.18 for a in candidates):matches.append(c)
+                if len(matches)==1:
+                    recovered.add(len(candidates));candidates.append(matches[0]);self.recovery_accepted+=1
+                break
         old=list(self.tracks);matches={};used=set()
         if old and candidates:
-            c=np.array([[cost(self.tracks[k][1],d) for d in candidates] for k in old])
+            c=np.array([[torso_cost(self.tracks[k][1],d) for d in candidates] for k in old])
             # Unique reciprocal nearest matches with margin; no forced crossing.
             for i,k in enumerate(old):
                 order=np.argsort(c[i]);j=order[0]
                 col=np.argsort(c[:,j])
-                if c[i,j]>.25 or col[0]!=i:continue
+                if not np.isfinite(c[i,j]) or c[i,j]>.25 or col[0]!=i:continue
                 if len(order)>1 and c[i,order[1]]-c[i,j]<.10:continue
                 if len(col)>1 and c[col[1],j]-c[i,j]<.10:continue
                 matches[int(j)]=k;used.add(k)
@@ -78,11 +104,16 @@ class BodyLive:
                 # Retire nearby unmatched tracks rather than assigning an
                 # ambiguous detection to a previously held number later.
                 for a in list(self.tracks):
-                    if a not in used and cost(self.tracks[a][1],d)<=.25:del self.tracks[a]
+                    if a not in used and torso_cost(self.tracks[a][1],d)<=.25:
+                        del self.tracks[a];self.arm_checks.pop(a,None)
                 k=self.next_id;self.next_id+=1
             self.tracks[k]=(t,d)
-            rows.append({'id':k,'landmarks':d.points,'relative_body':d.relative,'confidence':d.confidence,
-                         'box':d.box.tolist(),'kind':'detector','relative_origin':'hips' if 'hip_midpoint' in d.relative else 'shoulders' if d.relative else None})
+            check=self.arm_checks.setdefault(k,ArmConsistency())
+            suspect=check.check(d.relative)
+            # Retain raw image landmarks; distinguish suspect inferred arm joints.
+            relative={n:{**v,'kind':'suspect' if n in suspect else v['kind']} for n,v in d.relative.items()}
+            rows.append({'id':k,'landmarks':d.points,'relative_body':relative,'suspect_joints':sorted(suspect),'confidence':d.confidence,
+                         'box':d.box.tolist(),'kind':'detector_recovery' if j in recovered else 'detector','relative_origin':'hips' if 'hip_midpoint' in d.relative else 'shoulders' if d.relative else None})
         return rows
 
 def flatten(rows):

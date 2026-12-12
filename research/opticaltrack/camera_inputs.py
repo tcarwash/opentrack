@@ -115,7 +115,7 @@ class WebcamSource:
                       'landmark_kind':kind,'image_edges':image_edges,'people':people,'face_box':box,'head_pose':head_pose,'head_motion':head_motion,'head_translation':head_translation,'head_comparison':head_comparison,'head_boxes':head.candidate_boxes if head else []}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
                   'image_track':{'kind':kind,'reason':reason,'count':len(points),
-                     'mode':self.mode,'detector_age_s':age,'person_count':len(people) if body else None,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},
+                     'mode':self.mode,'detector_age_s':age,'person_count':len(people) if body else None,'body_recovery_attempts':body.recovery_attempts if body else None,'body_recovery_accepted':body.recovery_accepted if body else None,'head_score':head_score,'head_candidates':head.candidate_count if head else None,'head_selection':head.selection.state if head else None,'head_target_epoch':head.selection.generation if head else None},
                   'processing_ms':processing,'live_diagnostics':diagnostics,
                   'clock_note':'host arrival time; not exposure time'}
         finally:cap.release()
