@@ -12,9 +12,9 @@ class RigidTrack:
     anchor_age_s: float
 
 class HybridRigid:
-    def __init__(self,model,camera,*,interval=4,max_age_s=.12,max_points=160):
+    def __init__(self,model,camera,*,interval=4,max_age_s=.12,max_points=160,flow=checked_flow):
         if type(interval) is not int or not 1<=interval<=10 or not np.isfinite(max_age_s) or not 0<max_age_s<=.3 or type(max_points) is not int or not 24<=max_points<=400:raise ValueError('invalid limits')
-        self.model=model;self.camera=camera;self.interval=interval;self.age=max_age_s;self.cap=max_points
+        self.flow=flow;self.model=model;self.camera=camera;self.interval=interval;self.age=max_age_s;self.cap=max_points
         self.last=None;self.prev=None;self.idx=None;self.pixels=None;self.anchor=None;self.steps=0;self.calls=0
     def _clear(self):
         self.prev=None;self.idx=None;self.pixels=None;self.anchor=None;self.steps=0
@@ -34,7 +34,7 @@ class HybridRigid:
         self.last=t
         flow=None
         if self.prev is not None and t-self.anchor<=self.age+1e-9:
-            q,g=checked_flow(self.prev,rgb,self.pixels)
+            q,g=self.flow(self.prev,rgb,self.pixels)
             if g.sum()>=max(12,.5*len(g)):
                 flow=self.model.solve(self.camera,self.idx[g],q[g])
         refresh=flow is None or self.steps+1>=self.interval

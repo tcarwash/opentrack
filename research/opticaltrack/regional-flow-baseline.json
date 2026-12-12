@@ -1,0 +1,70 @@
+{
+  "stress_fixed": {
+    "frames": 24,
+    "accepted": 20,
+    "p95_mm": 1.0179636743350358,
+    "p95_deg": 0.7087089542271979,
+    "mean_ms": 100.5266602539147,
+    "p95_ms": 281.57708067446936,
+    "over_33ms": 16,
+    "p95_anchor_age_ms": 100.00000000000003,
+    "p95_lateness_ms": null,
+    "single_surface_accepts": 0,
+    "stats": {
+      "recognition_calls": 10,
+      "crops": 3,
+      "fallbacks": 0
+    }
+  },
+  "stress_regional_flow": {
+    "frames": 24,
+    "accepted": 20,
+    "p95_mm": 1.0139594710163675,
+    "p95_deg": 0.7089130889291089,
+    "mean_ms": 108.64154918817803,
+    "p95_ms": 329.4500425457954,
+    "over_33ms": 17,
+    "p95_anchor_age_ms": 100.00000000000003,
+    "p95_lateness_ms": null,
+    "single_surface_accepts": 0,
+    "stats": {
+      "recognition_calls": 10,
+      "crops": 3,
+      "fallbacks": 0
+    }
+  },
+  "clutter_fixed": {
+    "frames": 24,
+    "accepted": 20,
+    "p95_mm": 1.5833703607051295,
+    "p95_deg": 1.3153700124463767,
+    "mean_ms": 118.33702496854433,
+    "p95_ms": 279.34312178986147,
+    "over_33ms": 12,
+    "p95_anchor_age_ms": 100.00000000000003,
+    "p95_lateness_ms": null,
+    "single_surface_accepts": 0,
+    "stats": {
+      "recognition_calls": 11,
+      "crops": 5,
+      "fallbacks": 4
+    }
+  },
+  "clutter_regional_flow": {
+    "frames": 24,
+    "accepted": 20,
+    "p95_mm": 1.584380942908401,
+    "p95_deg": 1.3182102336124941,
+    "mean_ms": 87.65856883352778,
+    "p95_ms": 236.01568746380508,
+    "over_33ms": 10,
+    "p95_anchor_age_ms": 100.00000000000003,
+    "p95_lateness_ms": null,
+    "single_surface_accepts": 0,
+    "stats": {
+      "recognition_calls": 11,
+      "crops": 5,
+      "fallbacks": 4
+    }
+  }
+}
