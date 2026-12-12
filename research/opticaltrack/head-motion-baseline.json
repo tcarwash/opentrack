@@ -1,0 +1,44 @@
+{
+  "stationary": {
+    "samples": 360,
+    "withheld": 0,
+    "rmse_deg_current": {
+      "raw": 1.1193605122272923,
+      "filtered": 0.787136560731253,
+      "predicted": 1.169238598382732
+    },
+    "rmse_deg_25ms_future": {
+      "raw": 1.1193605122272923,
+      "filtered": 0.787136560731253,
+      "predicted": 1.169238598382732
+    }
+  },
+  "smooth": {
+    "samples": 360,
+    "withheld": 0,
+    "rmse_deg_current": {
+      "raw": 1.1193605122272927,
+      "filtered": 1.0920922342281782,
+      "predicted": 1.5538040397018043
+    },
+    "rmse_deg_25ms_future": {
+      "raw": 1.7334375644296927,
+      "filtered": 2.006561707213785,
+      "predicted": 1.5058890075519875
+    }
+  },
+  "reversal": {
+    "samples": 360,
+    "withheld": 0,
+    "rmse_deg_current": {
+      "raw": 1.1193605122272923,
+      "filtered": 1.2781223021949006,
+      "predicted": 2.427262928315592
+    },
+    "rmse_deg_25ms_future": {
+      "raw": 2.676063244779874,
+      "filtered": 3.1221203880589417,
+      "predicted": 2.14938228596757
+    }
+  }
+}

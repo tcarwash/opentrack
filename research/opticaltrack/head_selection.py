@@ -12,7 +12,7 @@ class HeadSelection:
     def __init__(self,*,hold_s=.6):
         if not np.isfinite(hold_s) or hold_s<=0:raise ValueError('invalid hold')
         self.hold_s=hold_s;self.box=None;self.seen=None;self.last=None
-        self.state='searching'
+        self.state='searching';self.generation=0
     def choose(self,boxes,t,width,height):
         if not np.isfinite(t) or (self.last is not None and t<self.last):raise ValueError('invalid time')
         self.last=t
@@ -38,5 +38,6 @@ class HeadSelection:
             self.state='acquired' if chosen is not None else 'ambiguous_start'
         else:self.state='searching'
         if chosen is not None:
+            if self.state=='acquired':self.generation+=1
             self.box=np.asarray(boxes[chosen],float).copy();self.seen=t
         return chosen
