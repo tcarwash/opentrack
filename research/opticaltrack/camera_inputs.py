@@ -47,7 +47,7 @@ class WebcamSource:
         body=None
         if self.mode=='body':
             def make_body():
-                detector=ZooPose(self.root,max_people=self.max_people)
+                detector=ZooPose(self.root,max_people=self.max_people,robust=True)
                 if self.body_tiles:detector=TiledBodyDetector(detector,self.max_people)
                 return BodyLive(detector,max_people=self.max_people)
             if self.body_async:

@@ -54,9 +54,9 @@ def _load_local(path,name):
     return module
 
 class ZooPose:
-    def __init__(self,root,*,max_people=1):
+    def __init__(self,root,*,max_people=1,robust=False):
         if type(max_people) is not int or not 1<=max_people<=4:raise ValueError("max_people must be 1–4")
-        self.max_people=max_people
+        self.max_people=max_people;self.robust=bool(robust);self.diagnostics={}
         root=Path(root)
         if (root/'revision.txt').read_text().strip()!=REVISION:
             raise ValueError('unverified upstream revision')
@@ -74,16 +74,33 @@ class ZooPose:
         bgr=cv2.cvtColor(check_rgb(rgb),cv2.COLOR_RGB2BGR)
         people=self.det.infer(bgr)
         out=[]
-        # Bound cost; associations belong to a separate downstream layer.
+        dark=self.robust and float(bgr.mean())<85.
+        enhanced=cv2.convertScaleAbs(bgr,alpha=1.8) if dark else bgr
+        self.diagnostics={'localizers':len(people),'pose_attempts':0,'pose_rejected':0,'pose_recovered':0,'low_light':bool(dark)}
+        # Keep the original detector and score thresholds. Widen only the
+        # pose ROI; never claim new landmarks solely from an old detection.
         for person in people[:self.max_people]:
-            r=self.pose.infer(bgr,person.copy())
-            if r is None: continue
-            _,screen,body,_,_,confidence=r
-            pixels=np.asarray(screen[:33,[0,1,3,4]],dtype=float)
-            relative=np.asarray(body[:33],dtype=float)
-            if pixels.shape!=(33,4) or relative.shape!=(33,3) or not np.isfinite(pixels).all() or not np.isfinite(relative).all() or not np.isfinite(confidence):
-                continue
-            out.append(PoseObservation(pixels,relative,float(confidence)))
+            options=[(enhanced,1.2),(bgr,1.)] if dark else [(bgr,1.),(bgr,1.2)] if self.robust else [(bgr,1.)]
+            for i,(image,scale) in enumerate(options):
+                q=person.copy()
+                q[6:8]=q[4:6]+scale*(q[6:8]-q[4:6])
+                self.diagnostics['pose_attempts']+=1
+                r=self.pose.infer(image,q)
+                if r is None:
+                    self.diagnostics['pose_rejected']+=1;continue
+                _,screen,body,_,_,confidence=r
+                pixels=np.asarray(screen[:33,[0,1,3,4]],dtype=float)
+                relative=np.asarray(body[:33],dtype=float)
+                if pixels.shape!=(33,4) or relative.shape!=(33,3) or not np.isfinite(pixels).all() or not np.isfinite(relative).all() or not np.isfinite(confidence):
+                    self.diagnostics['pose_rejected']+=1;continue
+                obs=PoseObservation(pixels,relative,float(confidence))
+                if self.robust:
+                    from body_live import convert
+                    if convert(obs,bgr.shape[1],bgr.shape[0]) is None:
+                        self.diagnostics['pose_rejected']+=1;continue
+                out.append(obs)
+                self.diagnostics['pose_recovered']+=int(i>0)
+                break
         return out
 
 if __name__=='__main__':

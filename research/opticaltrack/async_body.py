@@ -13,7 +13,8 @@ class BodyWorker:
     def __init__(self,body):self.body=body
     def infer(self,rgb):
         # Association inside this worker uses processing-start monotonic time.
-        return self.body.update(rgb,time.monotonic())
+        rows=self.body.update(rgb,time.monotonic())
+        return {"rows":rows,"detector":self.body.detector_diagnostics}
 
 class AsyncBody:
     def __init__(self,worker,*,max_age=.22,max_gap=.10,flow=checked_flow):
@@ -21,7 +22,7 @@ class AsyncBody:
         self.history=deque(maxlen=10);self.last=None;self.consumed=0;self.anchor=None;self.rows=[]
         self.accepted=0;self.rejected=0
         self.anchor_rows=[];self.preview_age=.35;self.state="waiting_for_inference"
-        self.nonempty=0;self.empty=0;self.errors=0;self.last_result_age_ms=None
+        self.nonempty=0;self.empty=0;self.errors=0;self.last_result_age_ms=None;self.detector_diagnostics={}
         self.recovery_attempts=None;self.recovery_accepted=None
     def close(self):self.worker.close()
     def propagate(self,rows,frames):
@@ -66,7 +67,10 @@ class AsyncBody:
                 self.rejected+=1;self.state="result_expired"
             else:
                 # Fresh empty detection invalidates old track; do not silently keep it.
-                rows=deepcopy(result.value or [])
+                value=result.value
+                if isinstance(value,dict):
+                    self.detector_diagnostics=dict(value.get("detector",{}));value=value.get("rows",[])
+                rows=deepcopy(value or [])
                 for row in rows:
                     row['anchor_count']=len(row['landmarks'])
                     row['relative_body_delayed']=row.pop('relative_body',{})
@@ -95,4 +99,4 @@ class AsyncBody:
     @property
     def diagnostics(self):
         return {'last_result':self.state,'nonempty_results':self.nonempty,'empty_results':self.empty,
-                'rejected_results':self.rejected,'inference_errors':self.errors,'last_result_age_ms':self.last_result_age_ms}
+                'rejected_results':self.rejected,'inference_errors':self.errors,'last_result_age_ms':self.last_result_age_ms,'detector':self.detector_diagnostics}

@@ -55,11 +55,12 @@ def cost(a,b):
 class BodyLive:
     def __init__(self,detector,*,max_people=4,hold_s=.5,recover=True):
         self.detector=detector;self.max_people=max_people;self.hold=hold_s;self.recover=bool(recover);self.recovery_attempts=0;self.recovery_accepted=0
-        self.tracks={};self.arm_checks={};self.next_id=1;self.last=None
+        self.tracks={};self.arm_checks={};self.next_id=1;self.last=None;self.detector_diagnostics={}
     def update(self,rgb,t):
         if not np.isfinite(t) or (self.last is not None and t<=self.last):raise ValueError('invalid time')
         self.last=t;h,w=rgb.shape[:2]
         candidates=[d for p in self.detector.infer(rgb) if (d:=convert(p,w,h)) is not None][:self.max_people]
+        self.detector_diagnostics=dict(getattr(self.detector,"diagnostics",{}))
         self.tracks={k:v for k,v in self.tracks.items() if t-v[0]<=self.hold}
         self.arm_checks={k:v for k,v in self.arm_checks.items() if k in self.tracks}
         recovered=set()
