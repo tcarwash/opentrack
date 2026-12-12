@@ -176,7 +176,7 @@ def main():
     p.add_argument('--calibration'); p.add_argument('--recording')
     p.add_argument('--webcam',action='append',help='explicit /dev/videoN; repeat for independent previews'); p.add_argument('--list-cameras',action='store_true'); p.add_argument('--multi-video'); p.add_argument('--video'); p.add_argument('--model-root',default='.local-models/zoo')
     p.add_argument('--rigid-demo',action='store_true'); p.add_argument('--rgbd-demo',action='store_true'); p.add_argument('--rgbd-replay')
-    p.add_argument('--video-mode',choices=('verified','async'),default='verified')
+    p.add_argument('--webcam-mode',choices=('verified','face','auto','head'),default='verified'); p.add_argument('--video-mode',choices=('verified','async'),default='verified')
     p.add_argument('--video-limit',type=int,default=1800)
     p.add_argument('--record-dir',help='existing local directory, enables opt-in recording controls')
     p.add_argument('--parallel-cameras',action='store_true'); p.add_argument('--max-people',type=int,choices=(1,2,3,4),default=1)
@@ -195,10 +195,10 @@ def main():
     elif a.webcam:
         from camera_inputs import WebcamSource
         if len(set(a.webcam))!=len(a.webcam) or len(a.webcam)>8:p.error('select 1–8 distinct webcams')
-        if len(a.webcam)==1:source=WebcamSource(a.webcam[0],model_root=a.model_root,limit=a.video_limit)
+        if len(a.webcam)==1:source=WebcamSource(a.webcam[0],model_root=a.model_root,limit=a.video_limit,mode=a.webcam_mode)
         else:
             from live_group import LiveGroup
-            source=LiveGroup({d:WebcamSource(d,model_root=a.model_root,limit=a.video_limit) for d in a.webcam})
+            source=LiveGroup({d:WebcamSource(d,model_root=a.model_root,limit=a.video_limit,mode=a.webcam_mode) for d in a.webcam})
     elif a.multi_video:
         from multi_video import MultiVideoSource
         source=MultiVideoSource(a.multi_video,model_root=a.model_root,limit=a.video_limit,anatomy=a.anatomy,parallel=a.parallel_cameras,max_people=a.max_people)

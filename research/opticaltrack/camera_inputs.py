@@ -27,14 +27,20 @@ def validate_device(device):
     return device
 
 class WebcamSource:
-    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000):
+    def __init__(self,device,*,model_root='.local-models/zoo',limit=18000,mode='verified'):
         self.device=validate_device(device)
         if type(limit) is not int or not 1<=limit<=18000:raise ValueError('invalid limit')
-        self.limit=limit;self.root=model_root
+        if mode not in ("verified","face","auto","head"):raise ValueError("invalid webcam mode")
+        self.limit=limit;self.root=model_root;self.mode=mode
     def __iter__(self):
         import cv2
         cv2.setNumThreads(2)
-        relative=RelativeDetector(ZooPose(self.root));tracker=VerifiedPose(relative)
+        relative=RelativeDetector(ZooPose(self.root)) if self.mode not in ("face","head") else None
+        tracker=VerifiedPose(relative) if relative else None
+        from face_preview import FacePreview
+        face=FacePreview() if self.mode in ("face","auto") else None
+        from head_preview import HeadPreview
+        head=HeadPreview() if self.mode=="head" else None
         cap=cv2.VideoCapture(self.device,cv2.CAP_V4L2)
         try:
             if not cap.isOpened():raise RuntimeError('unable to open selected webcam')
@@ -48,18 +54,33 @@ class WebcamSource:
                 scale=min(1.,640/w,480/h)
                 if scale<1:bgr=cv2.resize(bgr,(round(w*scale),round(h*scale)))
                 h,w=bgr.shape[:2];rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
-                relative.clear();track=tracker.update(rgb,t);points=named_points(track)
-                inferred=relative_points(relative.latest,track)
+                points={};inferred={};box=None;head_pose=None;head_score=None;kind="unavailable";reason="no_face";age=None
+                if tracker:
+                    relative.clear();track=tracker.update(rgb,t);points=named_points(track)
+                    inferred=relative_points(relative.latest,track)
+                    kind=track.kind;reason=track.reason;age=track.detector_age_s
+                if face and not points:
+                    box=face.infer(rgb)
+                    if box is not None:
+                        x,y,a,b=box;points={"face_center":[x+a/2,y+b/2]}
+                        kind="face_region";reason="single_frontal_face_candidate"
+                    elif not tracker:reason="no_unique_face"
+                if head:
+                    result=head.infer(rgb)
+                    if result is not None:
+                        box=result['box'];points=result['points'];head_pose=result['orientation'];head_score=result['score']
+                        kind='head_landmarks';reason='inferred_orientation' if head_pose else 'orientation_unavailable'
+                    else:reason='no_unique_face'
                 ok,jpeg=cv2.imencode('.jpg',bgr)
                 if not ok:raise RuntimeError('JPEG failure')
                 yield {'mode':'webcam','sequence':i,'capture_s':t,'calibration_id':None,
                   'calibration_kind':'uncalibrated','camera_count':1,'matched':None,
                   'cameras':[{'id':self.device,'capture_s':t,'uncertainty_s':None,'landmarks':points,
                       'width':w,'height':h,'jpeg':base64.b64encode(jpeg).decode(),
-                      'landmark_kind':track.kind,'image_edges':IMAGE_EDGES}],
+                      'landmark_kind':kind,'image_edges':IMAGE_EDGES,'face_box':box,'head_pose':head_pose}],
                   'observations':{},'tracks':{},'edges':IMAGE_EDGES,'relative_body':inferred,'vr_output':False,
-                  'image_track':{'kind':track.kind,'reason':track.reason,'count':len(points),
-                     'mode':'verified','detector_age_s':track.detector_age_s},
+                  'image_track':{'kind':kind,'reason':reason,'count':len(points),
+                     'mode':self.mode,'detector_age_s':age,'head_score':head_score},
                   'processing_ms':(time.perf_counter()-tick)*1000,
                   'clock_note':'host arrival time; not exposure time'}
         finally:cap.release()
