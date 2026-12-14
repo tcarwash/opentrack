@@ -19,6 +19,56 @@ class Estimate:
     camera_ids: tuple[str, ...]
     rms_px: float
     timestamp_s: float
+    covariance_m: np.ndarray | None = None
+
+
+def _refine(obs, x0, *, iterations=3, huber_px=2.0):
+    x = x0.copy()
+    H = np.zeros((3, 3), dtype=float)
+    for _ in range(iterations):
+        H.fill(0.)
+        g = np.zeros(3, dtype=float)
+        ok = True
+        for o in obs:
+            P = o.projection
+            p = P[:, :3] @ x + P[:, 3]
+            if p[2] <= 1e-6:
+                ok = False
+                break
+            r = p[:2] / p[2] - o.pixel
+            J = (P[:2, :3] * p[2] - np.outer(p[:2], P[2, :3])) / (p[2] ** 2)
+            err = float(np.linalg.norm(r))
+            w = o.confidence * min(1., huber_px / max(err, 1e-9))
+            H += w * (J.T @ J)
+            g += w * (J.T @ r)
+        if not ok:
+            break
+        try:
+            step = np.linalg.solve(H + 1e-9 * np.eye(3), -g)
+        except np.linalg.LinAlgError:
+            break
+        if not np.isfinite(step).all() or np.linalg.norm(step) > .5:
+            break
+        cand = x + step
+        if any((o.projection @ np.append(cand, 1.))[2] <= 1e-6 for o in obs):
+            break
+        x = cand
+        if np.linalg.norm(step) < 1e-7:
+            break
+    # Compute final Jacobian precision matrix for analytical 3x3 covariance.
+    H.fill(0.)
+    for o in obs:
+        P = o.projection
+        p = P[:, :3] @ x + P[:, 3]
+        if p[2] <= 1e-6:
+            return x, None
+        J = (P[:2, :3] * p[2] - np.outer(p[:2], P[2, :3])) / (p[2] ** 2)
+        H += o.confidence * (J.T @ J)
+    try:
+        cov = np.linalg.inv(H + 1e-9 * np.eye(3))
+    except np.linalg.LinAlgError:
+        cov = None
+    return x, cov
 
 
 def _fit(obs):
@@ -86,13 +136,18 @@ def triangulate(observations, *, max_skew_s=.012, max_error_px=4., min_angle_deg
         x = _fit(inliers)
         if x is None:
             continue
+        x_ref, cov = _refine(inliers, x)
+        if max(_error(o, x_ref) for o in inliers) <= max(_error(o, x) for o in inliers) + 1e-9:
+            x = x_ref
         errors = [_error(o, x) for o in inliers]
         if max(errors) > max_error_px or max(_angle(i, j, x) for i, j in combinations(inliers, 2)) < min_angle_deg:
             continue
         rms = float(np.sqrt(np.mean(np.square(errors))))
+        if cov is not None and len(inliers) > 2:
+            cov = cov * max(1., rms ** 2)
         score = (len(inliers), -rms)
         if best is None or score > best[0]:
-            best = score, Estimate(x, tuple(o.camera_id for o in inliers), rms, float(np.mean([o.timestamp_s for o in inliers])))
+            best = score, Estimate(x, tuple(o.camera_id for o in inliers), rms, float(np.mean([o.timestamp_s for o in inliers])), cov)
     # A two-view consensus cannot resolve an outlier when extra views disagree.
     if best is None or (len(valid) > 2 and best[0][0] <= len(valid) / 2) or (len(valid) > 2 and best[0][0] < 3):
         return None

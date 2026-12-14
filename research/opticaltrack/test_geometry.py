@@ -49,3 +49,10 @@ class GeometryTests(unittest.TestCase):
 
     def test_three_way_disagreement(self):
         self.assertIsNone(triangulate([obs(i,c,self.x,noise=(0,100) if i==2 else (0,0)) for i,c in enumerate(self.centers[:3])]))
+
+    def test_covariance_and_refinement(self):
+        est = triangulate([obs(i, c, self.x, noise=(i*.2, -i*.1)) for i, c in enumerate(self.centers)])
+        self.assertIsNotNone(est.covariance_m)
+        self.assertEqual(est.covariance_m.shape, (3, 3))
+        eigvals = np.linalg.eigvalsh(est.covariance_m)
+        self.assertTrue(np.all(eigvals > 0))

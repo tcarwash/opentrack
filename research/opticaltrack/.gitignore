@@ -1,0 +1,11 @@
+# Local camera observations, credentials/session state, model assets, caches.
+/__pycache__/
+/.local-models/
+/debug/
+/*.poses.json
+/*.rig.json
+/stereo-cal.json
+/stereo-web.json
+/stereo-provisional.json
+/stereo-baseline*.json
+/webcam-cal.json

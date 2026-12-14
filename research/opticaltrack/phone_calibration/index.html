@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121c28"><title>OpticalTrack • Calibration target</title>
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<main id="setup">
+<header><span class="eyebrow">OPTICALTRACK / CALIBRATION LAB</span><h1>Phone target</h1><p>One screen. Known scale. Repeatable camera calibration.</p></header>
+<section><h2>1. Set your screen scale</h2><p id="display"></p><p>Rotate to landscape. Match the outlined rectangle to a standard bank card (85.60 × 53.98 mm), or use a ruler and enter the measured line length.</p>
+<div id="reference"><div id="card"><b>85.60 × 53.98 mm</b><span>Match the outside edges</span></div></div>
+<label>Reference width <output id="refPx"></output><input id="width" type="range" min="100" max="900" step="0.5" value="324"></label>
+<div class="row"><button id="minus">−</button><button id="plus">+</button><button id="cardSave" class="primary">Matches my card</button></div>
+<div class="row"><label>Measured width <input id="measured" type="number" min="10" max="300" step="0.01" placeholder="e.g. 3.37"></label><select id="unit" aria-label="Measurement unit"><option value="25.4">inches</option><option value="1">mm</option></select><button id="rulerSave">Save ruler scale</button></div>
+<p id="scaleStatus" class="status"></p></section>
+<section><h2>2. Choose a target</h2><div class="targets">
+<label><input type="radio" name="target" value="sequence" checked><b>Automatic sequence</b><span>5 × 3 • new marker IDs after each pose</span></label>
+<label><input type="radio" name="target" value="phone"><b>Phone ChArUco</b><span>5 × 3 squares • easier detection</span></label>
+<label><input type="radio" name="target" value="standard"><b>Standard ChArUco</b><span>7 × 5 squares • more corners</span></label>
+<label><input type="radio" name="target" value="checker"><b>Checkerboard</b><span>10 × 7 squares • lens calibration</span></label>
+<label><input type="radio" name="target" value="marker"><b>ArUco 10</b><span>Single large marker • rigid tracking</span></label>
+</div><p>Target mode keeps the board dimensions fixed. Rotate the phone before opening a target.</p>
+<button id="show" class="primary">Open calibration target</button>
+<p class="muted">Fullscreen is optional. No camera access, recordings, or internet services are used by this page.</p></section>
+</main>
+<div id="stage" hidden><img id="pattern" alt="Calibration target"><div id="hud"><span id="metrics"></span><button id="send">Send size to desktop</button><button id="hide">Hide controls</button><button id="back">Setup</button></div><div id="notice" hidden></div></div>
+<script src="/app.js"></script></body></html>
