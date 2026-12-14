@@ -55,28 +55,36 @@ def render(groups,face,skew,*,hand_status="WAITING",face_status="WAITING"):
     return im
 def main():
     from stereo_async import InferenceWorker
-    from stereo_capture import Frame
+    from dataclasses import replace
+    from stereo_capture import pair_times,pair_skew
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--calibration',type=Path);p.add_argument('--devices',nargs=2,metavar=('FRONT','SIDE'),help='two V4L device paths in calibration role order');p.add_argument('--focus',nargs=2,type=int,default=[0,0]);p.add_argument('--mode',choices=('head','hands','both'),default='hands')
     p.add_argument('--limit',type=int,default=0);p.add_argument('--seconds',type=float,default=0);p.add_argument('--no-window',action='store_true')
     p.add_argument('--full-search',action='store_true',help='use slower original exhaustive hand search');p.add_argument('--threads',type=int,choices=(1,2,3,4),default=2)
+    p.add_argument('--backend',choices=('opencv','native'),default='opencv')
     a=p.parse_args()
+    clock='driver' if a.backend=='native' else 'arrival'
     if a.no_window and a.limit<=0 and a.seconds<=0:p.error('headless requires finite limit or duration')
     ds=roles(a.devices);cal,reflected=load_cal(a.calibration,[n for d,n in ds],a.focus);mirror_preview=True
     cv2.setNumThreads(1)
-    n=matched=expired=tight=0;skews=deque(maxlen=4096);dur=deque(maxlen=4096);totals=deque(maxlen=4096);counts=[0,0];started=time.monotonic()
+    n=matched=expired=tight=0;skews=deque(maxlen=4096);driver_skews=deque(maxlen=4096);dur=deque(maxlen=4096);totals=deque(maxlen=4096);counts=[0,0];started=time.monotonic()
     insets=[DisplayHold(),DisplayHold()];hand_hold=DisplayHold();face_hold=DisplayHold();last_render=0.;rendered=0;rates=[0.,0.];last_counts=[0,0];last_rate=started;fusion_rate=0.;last_n=0
     # Resolve flip by role (never change calibration pixels for cosmetic mirror).
     def frame_for(f,j):
-        return Frame(f.seq,f.arrival,cv2.flip(f.image,1)) if f is not None and reflected[j] else f
+        return replace(f,image=cv2.flip(f.image,1)) if f is not None and reflected[j] else f
     try:
-        with StereoCapture([d for d,nm in ds],focus=a.focus) as cap, InferenceWorker(a.mode,not a.full_search,a.threads,cal) as worker:
+        with StereoCapture([d for d,nm in ds],focus=a.focus,backend=a.backend) as cap, InferenceWorker(a.mode,not a.full_search,a.threads,cal,clock=clock) as worker:
             while (not a.limit or n<a.limit) and (not a.seconds or time.monotonic()-started<a.seconds):
                 now=time.monotonic()
                 result=worker.poll()
                 if result:
                     n+=1;dur.append(result.infer_s);totals.append(result.total_s)
-                    ts=[f.arrival for f in result.pair];skews.append(abs(ts[0]-ts[1]));tight+=abs(ts[0]-ts[1])<=.030
+                    ts=[f.arrival for f in result.pair];skews.append(abs(ts[0]-ts[1]))
+                    timing=pair_times(result.pair,clock)
+                    if timing is not None:
+                        if clock=='driver':driver_skews.append(abs(timing[0]-timing[1]))
+                        tight+=abs(timing[0]-timing[1])<=.030
+                        ts=timing
                     stamp=min(ts)
                     if now-stamp<=.5:
                         matched+=bool(result.groups or result.face)
@@ -97,7 +105,7 @@ def main():
                         expired+=1
                         for cache in (*insets,hand_hold,face_hold):cache.update(None,stamp,now,False)
                 if worker.pending is None:
-                    pair=cap.pair(timeout=0,max_age=.18,prefer_close=True,fallback_skew=.12)
+                    pair=cap.pair(timeout=0,max_age=.18,prefer_close=True,fallback_skew=.12,clock=clock)
                     if pair:worker.submit(tuple(frame_for(f,j) for j,f in enumerate(pair)))
                 live=cap.latest();counts=cap.counts.copy()
                 if now-last_rate>=1:
@@ -126,7 +134,7 @@ def main():
                             color=(170,170,170)
                             cv2.putText(im,'No current observation',(403,374),cv2.FONT_HERSHEY_SIMPLEX,.48,color,1,cv2.LINE_AA)
                         cv2.putText(im,text,(400,474),cv2.FONT_HERSHEY_SIMPLEX,.42,color,1,cv2.LINE_AA)
-                        label(im,['Front' if j==0 else 'Side',f'Live {rates[j]:.1f} fps | inference {fusion_rate:.1f} Hz | age {max(0,age)*1000:.0f}ms','Tracking inset: last observed frame'])
+                        label(im,['Front' if j==0 else 'Side',f'Live {rates[j]:.1f} fps | inference {fusion_rate:.1f} Hz | age {max(0,age)*1000:.0f}ms','Driver SOE (provisional)' if clock=='driver' else 'Host-arrival pairing (provisional)'])
                         if age>.5:cv2.putText(im,'CAMERA STALE - NO FRESH FRAME',(8,110),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,0,255),2)
                         ims.append(im)
                     combined=np.hstack(ims)
@@ -144,5 +152,5 @@ def main():
             restarts=worker.restarts
     finally:cv2.destroyAllWindows()
     elapsed=time.monotonic()-started
-    print(json.dumps({'pairs':n,'tight_pairs':tight,'loose_2d_pairs':n-tight,'capture_counts':counts,'capture_fps':[round(c/elapsed,2) for c in counts],'reconstructed_pairs':matched,'expired_results':expired,'worker_restarts':restarts,'rendered_frames':rendered,'median_arrival_skew_ms':1000*float(np.median(skews)) if skews else None,'median_inference_ms':1000*float(np.median(dur)) if dur else None,'median_total_ms':1000*float(np.median(totals)) if totals else None,'calibrated':bool(cal),'exposure_sync_verified':False,'elapsed_s':elapsed},indent=2),flush=True)
+    print(json.dumps({'pairs':n,'tight_pairs':tight,'loose_2d_pairs':n-tight,'capture_counts':counts,'capture_fps':[round(c/elapsed,2) for c in counts],'reconstructed_pairs':matched,'expired_results':expired,'worker_restarts':restarts,'rendered_frames':rendered,'median_arrival_skew_ms':1000*float(np.median(skews)) if skews else None,'backend':a.backend,'pair_clock':clock,'median_driver_skew_ms':1000*float(np.median(driver_skews)) if driver_skews else None,'median_inference_ms':1000*float(np.median(dur)) if dur else None,'median_total_ms':1000*float(np.median(totals)) if totals else None,'calibrated':bool(cal),'exposure_sync_verified':False,'elapsed_s':elapsed},indent=2),flush=True)
 if __name__=='__main__':main()

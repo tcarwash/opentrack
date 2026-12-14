@@ -113,3 +113,52 @@ and external-runtime validation are next research priorities.
 ```sh
 .local-models/venv/bin/python -m unittest test_stereo_tracking test_stereo_phone_fit test_stereo_display test_phone_calibration_server test_camera_choice
 ```
+
+## Relative camera timing diagnostic
+
+This is a separate experiment, not a runtime clock correction. Open the
+phone server's /timing page. No physical scale measurement is needed.
+
+```sh
+.local-models/venv/bin/python stereo_timing_capture.py --seconds 75
+```
+
+Prepare the marker on the phone and ensure marker 0 is decoded in both
+views. Start the sequence on the phone and hold the screen stationary in
+the shared view until completion. Q finishes the desktop diagnostic.
+Keep other ArUco targets out of view. Each of 72 unique IDs is displayed
+once with a slow, irregular dwell. The test samples both camera queues
+independently, matches only adjacent IDs, and compares edge arrival
+brackets. It reports relative lag, bracket uncertainty, held-out support,
+and variability; incomplete or inconsistent measurements are rejected.
+No browser timestamps are used as physical transition timestamps, and
+USB arrival delay is not an exposure timestamp. The result is only a
+candidate relative arrival-lag estimate. No timing compensation is
+enabled in the tracking pipeline. Local reports contain marker IDs and
+arrival times, not raw images, and are saved under ignored debug/stereo.
+
+### Native Linux capture timestamp experiment
+
+Build the optional MJPEG backend using a C compiler and Linux V4L2
+headers (no additional Python package required):
+
+```sh
+sh native/build_v4l2.sh
+.local-models/venv/bin/python stereo_timing_capture.py --backend native --seconds 90
+```
+
+Use the same phone timing page. The native backend preserves each
+driver buffer's timestamp, flags and sequence number, and separately
+records host monotonic time at dequeue before JPEG decoding. It uses
+four requested mmap buffers, bounded polling and copies compressed
+images before returning the buffer to the driver. The native library
+is built locally under ignored .local-models. It does not replace the
+default OpenCV preview or calibration backend.
+
+The diagnostic reports separate optical transition comparisons for
+arrival and monotonic SOE timestamps. Unsupported timestamp sources
+are not used as SOE observations. The SOE label is a driver claim,
+not independent proof of exposure timing. Use optical measurements
+to check relative consistency before enabling any capture-time
+correction. A zero-marker hardware smoke test verifies capture and
+timestamp plumbing only, not optical synchronization.

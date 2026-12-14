@@ -49,6 +49,14 @@ def save_state(path,d):
         if os.path.exists(tmp):os.unlink(tmp)
 def make_server(bind,port,state=STATE,progress=PROGRESS):
     assets={'/':('text/html; charset=utf-8',(ROOT/'index.html').read_bytes()),'/style.css':('text/css',(ROOT/'style.css').read_bytes()),'/app.js':('text/javascript',(ROOT/'app.js').read_bytes()),**images()}
+    # Render the marker matrix locally; browser draws preloaded IDs without
+    # network requests or reference to browser clock values.
+    from stereo_timing import STATES
+    dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_100)
+    cells=[(cv2.aruco.generateImageMarker(dictionary,i,6)>127).astype(int).tolist() for i in range(STATES)]
+    assets.update({'/timing':('text/html; charset=utf-8',(ROOT/'timing.html').read_bytes()),
+                   '/timing.js':('text/javascript',(ROOT/'timing.js').read_bytes()),
+                   '/timing-markers.json':('application/json',json.dumps(cells).encode())})
     class Handler(BaseHTTPRequestHandler):
         def respond(self,code,content_type,data):
             self.send_response(code);self.send_header('Content-Type',content_type)

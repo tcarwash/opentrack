@@ -7,11 +7,12 @@ import multiprocessing as mp
 import queue,time
 from dataclasses import dataclass
 
-def _worker(request,response,mode,fast,threads,cal):
+def _worker(request,response,mode,fast,threads,cal,clock):
     import cv2
     from concurrent.futures import ThreadPoolExecutor
     from stereo_preview import Detector
     from stereo_tracking import hands,points
+    from stereo_capture import pair_times
     cv2.setNumThreads(threads)
     models=[Detector(mode,fast=fast),Detector(mode,fast=fast)]
     with ThreadPoolExecutor(2) as pool:
@@ -21,9 +22,9 @@ def _worker(request,response,mode,fast,threads,cal):
             start=time.monotonic()
             fs=[pool.submit(m.infer,f) for m,f in zip(models,pair)]
             results=[f.result() for f in fs]
-            ts=[f.arrival for f in pair];groups=[];face={}
+            ts=pair_times(pair,clock);groups=[];face={}
             infer=time.monotonic()-start
-            if cal and abs(ts[0]-ts[1])<=.030 and time.monotonic()-min(ts)<=.5:
+            if cal and ts is not None and abs(ts[0]-ts[1])<=.030 and time.monotonic()-min(ts)<=.5:
                 groups=hands(results[0][0],results[1][0],cal,ts)
                 if results[0][1] and results[1][1]:
                     face=points(results[0][1]['points'],results[1][1]['points'],cal,ts)
@@ -40,8 +41,8 @@ class Result:
     total_s:float
 
 class InferenceWorker:
-    def __init__(self,mode,fast,threads,cal,*,timeout=5.):
-        self.args=(mode,fast,threads,cal);self.timeout=timeout
+    def __init__(self,mode,fast,threads,cal,*,clock="arrival",timeout=5.):
+        self.args=(mode,fast,threads,cal,clock);self.timeout=timeout
         self.ctx=mp.get_context('spawn');self.restarts=0;self.pending=None;self.started=0.;self.error=None
         self.start()
     def start(self):

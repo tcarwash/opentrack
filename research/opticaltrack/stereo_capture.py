@@ -1,8 +1,8 @@
-"""Bounded independent capture. Timestamps are host arrival, not exposure."""
+"""Bounded independent capture with explicit arrival or driver SOE pairing."""
 from collections import deque
 from dataclasses import dataclass
 from threading import Thread,Condition,Event
-import time
+import time,math
 import cv2
 from camera_choice import candidates,select_camera
 from camera_focus import FocusLock
@@ -30,16 +30,47 @@ class Frame:
     seq:int
     arrival:float
     image:object
+    driver_timestamp:float|None=None
+    driver_sequence:int|None=None
+    driver_kind:str|None=None
+    driver_flags:int|None=None
+
+def pair_times(pair,clock='arrival'):
+    if clock=='arrival':return tuple(f.arrival for f in pair)
+    if clock!='driver':raise ValueError('unknown pairing clock')
+    if any(f.driver_kind!='monotonic-soe' or f.driver_timestamp is None
+           or not math.isfinite(f.driver_timestamp)
+           or not 0<=f.arrival-f.driver_timestamp<=2 for f in pair):return None
+    return tuple(f.driver_timestamp for f in pair)
+
+def pair_skew(pair,clock='arrival'):
+    ts=pair_times(pair,clock)
+    return abs(ts[0]-ts[1]) if ts is not None else math.inf
 
 class StereoCapture:
-    def __init__(self,devices,*,focus=(0,0),size=(640,480),fps=30):
+    def __init__(self,devices,*,focus=(0,0),size=(640,480),fps=30,backend="opencv"):
         if len(devices)!=2 or devices[0]==devices[1]:raise ValueError('two different cameras required')
+        if backend not in ("opencv","native"):raise ValueError("unknown capture backend")
+        self.backend=backend
         self.devices=tuple(devices);self.focus=tuple(focus);self.size=size;self.fps=fps
         self.cv=Condition();self.stop=Event();self.queues=[deque(maxlen=12),deque(maxlen=12)]
         self.errors={};self.counts=[0,0];self.used=[0,0];self.threads=[]
     def capture(self,i):
         cap=None;lock=FocusLock(self.devices[i],self.focus[i])
         try:
+            if self.backend=="native":
+                from native_v4l2 import NativeCamera
+                lock.start()
+                cap=NativeCamera(self.devices[i],self.size,self.fps)
+                while not self.stop.is_set():
+                    r=cap.read()
+                    if r is None:continue
+                    im,stamp,arrival,seq,kind,flags=r
+                    with self.cv:
+                        self.counts[i]+=1
+                        self.queues[i].append(Frame(self.counts[i],arrival,im,stamp,seq,kind,flags))
+                        self.cv.notify_all()
+                return
             cap=cv2.VideoCapture(self.devices[i],cv2.CAP_V4L2)
             if not cap.isOpened():raise RuntimeError('open failed')
             cap.set(cv2.CAP_PROP_FOURCC,cv2.VideoWriter_fourcc(*'MJPG'))
@@ -62,14 +93,14 @@ class StereoCapture:
         return self
     def latest(self):
         with self.cv:return tuple(q[-1] if q else None for q in self.queues)
-    def pair(self,max_skew=.030,max_age=.25,timeout=.10,prefer_close=False,fallback_skew=None):
+    def pair(self,max_skew=.030,max_age=.25,timeout=.10,prefer_close=False,fallback_skew=None,clock="arrival"):
         deadline=time.monotonic()+timeout
         with self.cv:
             while not self.stop.is_set():
                 if self.errors:raise RuntimeError(str(self.errors))
                 now=time.monotonic()
                 options=[[f for f in q if f.seq>u and now-f.arrival<=max_age] for q,u in zip(self.queues,self.used)]
-                pairs=[(a,b) for a in options[0] for b in options[1] if abs(a.arrival-b.arrival)<=max_skew]
+                pairs=[(a,b) for a in options[0] for b in options[1] if pair_skew((a,b),clock)<=max_skew]
                 if not pairs and fallback_skew is not None:
                     # Wait for a possible close arrival before using a loose
                     # pair for independent 2D inference. Never label this 3D.
@@ -82,7 +113,7 @@ class StereoCapture:
                         newest=max(min(a.arrival,b.arrival) for a,b in pairs)
                         # Prefer close arrivals among recent candidates, never
                         # sacrifice more than one nominal frame of freshness.
-                        a,b=min((p for p in pairs if min(p[0].arrival,p[1].arrival)>=newest-.034),key=lambda p:(abs(p[0].arrival-p[1].arrival),-min(p[0].arrival,p[1].arrival)))
+                        a,b=min((p for p in pairs if min(p[0].arrival,p[1].arrival)>=newest-.034),key=lambda p:(pair_skew(p,clock),abs(p[0].arrival-p[1].arrival),-min(p[0].arrival,p[1].arrival)))
                     else:a,b=max(pairs,key=lambda p:(min(p[0].arrival,p[1].arrival),-abs(p[0].arrival-p[1].arrival)))
                     self.used=[a.seq,b.seq];return a,b
                 if now>=deadline:return None
