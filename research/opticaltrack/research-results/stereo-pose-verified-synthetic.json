@@ -1,0 +1,389 @@
+{
+  "experiment": "synthetic_planar_stereo_pose_two_cameras",
+  "model_id": "temporary_single_view",
+  "input_size": [
+    640,
+    480
+  ],
+  "physical_validation": false,
+  "results": {
+    "rich_sift": {
+      "texture": "rich",
+      "backend": "sift",
+      "seed_points": 130,
+      "seed_ms": 166.7,
+      "results": [
+        {
+          "condition": "close",
+          "matched_by_view": [
+            92,
+            92
+          ],
+          "accepted": true,
+          "position_error_mm": 0.07,
+          "rotation_error_deg": 0.22,
+          "total_ms": 115.6
+        },
+        {
+          "condition": "far",
+          "matched_by_view": [
+            62,
+            57
+          ],
+          "accepted": true,
+          "position_error_mm": 0.21,
+          "rotation_error_deg": 0.04,
+          "total_ms": 105.6
+        },
+        {
+          "condition": "yaw25",
+          "matched_by_view": [
+            63,
+            70
+          ],
+          "accepted": true,
+          "position_error_mm": 0.05,
+          "rotation_error_deg": 0.16,
+          "total_ms": 105.9
+        },
+        {
+          "condition": "yaw45",
+          "matched_by_view": [
+            29,
+            42
+          ],
+          "accepted": true,
+          "position_error_mm": 0.6,
+          "rotation_error_deg": 0.44,
+          "total_ms": 105.2
+        }
+      ]
+    },
+    "rich_akaze": {
+      "texture": "rich",
+      "backend": "akaze",
+      "seed_points": 99,
+      "seed_ms": 69.2,
+      "results": [
+        {
+          "condition": "close",
+          "matched_by_view": [
+            55,
+            61
+          ],
+          "accepted": true,
+          "position_error_mm": 0.13,
+          "rotation_error_deg": 0.15,
+          "total_ms": 73.2
+        },
+        {
+          "condition": "far",
+          "matched_by_view": [
+            27,
+            32
+          ],
+          "accepted": true,
+          "position_error_mm": 0.98,
+          "rotation_error_deg": 0.38,
+          "total_ms": 73.3
+        },
+        {
+          "condition": "yaw25",
+          "matched_by_view": [
+            35,
+            42
+          ],
+          "accepted": true,
+          "position_error_mm": 0.34,
+          "rotation_error_deg": 0.3,
+          "total_ms": 75.3
+        },
+        {
+          "condition": "yaw45",
+          "matched_by_view": [
+            14,
+            26
+          ],
+          "accepted": true,
+          "position_error_mm": 0.31,
+          "rotation_error_deg": 0.14,
+          "total_ms": 60.7
+        }
+      ]
+    },
+    "rich_orb": {
+      "texture": "rich",
+      "backend": "orb",
+      "seed_points": 743,
+      "seed_ms": 1173.4,
+      "results": [
+        {
+          "condition": "close",
+          "matched_by_view": [
+            391,
+            365
+          ],
+          "accepted": true,
+          "position_error_mm": 0.18,
+          "rotation_error_deg": 0.32,
+          "total_ms": 56.8
+        },
+        {
+          "condition": "far",
+          "matched_by_view": [
+            227,
+            220
+          ],
+          "accepted": true,
+          "position_error_mm": 0.9,
+          "rotation_error_deg": 0.66,
+          "total_ms": 73.5
+        },
+        {
+          "condition": "yaw25",
+          "matched_by_view": [
+            223,
+            319
+          ],
+          "accepted": true,
+          "position_error_mm": 0.69,
+          "rotation_error_deg": 0.04,
+          "total_ms": 43.1
+        },
+        {
+          "condition": "yaw45",
+          "matched_by_view": [
+            28,
+            105
+          ],
+          "accepted": true,
+          "position_error_mm": 4.25,
+          "rotation_error_deg": 0.54,
+          "total_ms": 38.3
+        }
+      ]
+    },
+    "sparse_sift": {
+      "texture": "sparse",
+      "backend": "sift",
+      "seed_points": 13,
+      "seed_ms": 111.8,
+      "results": [
+        {
+          "condition": "close",
+          "matched_by_view": [
+            7,
+            9
+          ],
+          "accepted": true,
+          "position_error_mm": 0.46,
+          "rotation_error_deg": 1.27,
+          "total_ms": 140.7
+        },
+        {
+          "condition": "far",
+          "matched_by_view": [
+            6,
+            10
+          ],
+          "accepted": true,
+          "position_error_mm": 0.39,
+          "rotation_error_deg": 2.6,
+          "total_ms": 161.3
+        },
+        {
+          "condition": "yaw25",
+          "matched_by_view": [
+            7,
+            7
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 131.4
+        },
+        {
+          "condition": "yaw45",
+          "matched_by_view": [
+            4,
+            6
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 128.3
+        }
+      ]
+    },
+    "sparse_akaze": {
+      "texture": "sparse",
+      "backend": "akaze",
+      "seed_points": 18,
+      "seed_ms": 61.9,
+      "results": [
+        {
+          "condition": "close",
+          "matched_by_view": [
+            9,
+            7
+          ],
+          "accepted": true,
+          "position_error_mm": 1.64,
+          "rotation_error_deg": 2.7,
+          "total_ms": 64.4
+        },
+        {
+          "condition": "far",
+          "matched_by_view": [
+            6,
+            6
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 57.3
+        },
+        {
+          "condition": "yaw25",
+          "matched_by_view": [
+            4,
+            9
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 54.7
+        },
+        {
+          "condition": "yaw45",
+          "matched_by_view": [
+            6,
+            5
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 56.7
+        }
+      ]
+    },
+    "sparse_orb": {
+      "texture": "sparse",
+      "backend": "orb",
+      "seed_points": 125,
+      "seed_ms": 40.1,
+      "results": [
+        {
+          "condition": "close",
+          "matched_by_view": [
+            43,
+            39
+          ],
+          "accepted": true,
+          "position_error_mm": 1.28,
+          "rotation_error_deg": 0.26,
+          "total_ms": 39.1
+        },
+        {
+          "condition": "far",
+          "matched_by_view": [
+            33,
+            25
+          ],
+          "accepted": true,
+          "position_error_mm": 1.01,
+          "rotation_error_deg": 2.63,
+          "total_ms": 37.9
+        },
+        {
+          "condition": "yaw25",
+          "matched_by_view": [
+            31,
+            38
+          ],
+          "accepted": true,
+          "position_error_mm": 1.07,
+          "rotation_error_deg": 1.05,
+          "total_ms": 19.4
+        },
+        {
+          "condition": "yaw45",
+          "matched_by_view": [
+            10,
+            25
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 17.3
+        }
+      ]
+    },
+    "lowcontrast_sift": {
+      "texture": "lowcontrast",
+      "backend": "sift",
+      "seed_points": 0,
+      "seed_ms": 133.2,
+      "results": []
+    },
+    "lowcontrast_akaze": {
+      "texture": "lowcontrast",
+      "backend": "akaze",
+      "seed_points": 0,
+      "seed_ms": 64.4,
+      "results": []
+    },
+    "lowcontrast_orb": {
+      "texture": "lowcontrast",
+      "backend": "orb",
+      "seed_points": 14,
+      "seed_ms": 6.4,
+      "results": [
+        {
+          "condition": "close",
+          "matched_by_view": [
+            4,
+            4
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 5.1
+        },
+        {
+          "condition": "far",
+          "matched_by_view": [
+            7,
+            8
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 6.2
+        },
+        {
+          "condition": "yaw25",
+          "matched_by_view": [
+            4,
+            4
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 4.9
+        },
+        {
+          "condition": "yaw45",
+          "matched_by_view": [
+            4,
+            3
+          ],
+          "accepted": false,
+          "position_error_mm": null,
+          "rotation_error_deg": null,
+          "total_ms": 4.8
+        }
+      ]
+    }
+  }
+}

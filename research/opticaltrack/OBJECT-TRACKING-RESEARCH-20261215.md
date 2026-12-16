@@ -147,3 +147,65 @@ Interface invariants:
 - Open3D TSDF prerequisites: https://www.open3d.org/html/tutorial/t_reconstruction_system/integration.html
 - ViSP: https://github.com/lagadic/visp
 - BOP datasets: https://bop.felk.cvut.cz/datasets/
+
+## Follow-up: stereo-verified rigid pose and live preview smoke
+
+A follow-up synthetic *stereo 6DoF* benchmark, unlike the earlier planar
+feature-correspondence comparison, enrolls an object from both cameras and
+tests four **held-out** motions (closer, farther, 25° yaw, 45° yaw) with
+known metric pose. It compares SIFT, AKAZE and ORB over richly textured,
+sparse-dot and low-contrast synthetic planes at 640×480. Extraction,
+matching, triangulation and pose fitting are included in the reported
+per-motion times. The third-party XFeat ONNX export was also tested
+separately and did not yield a valid stereo seed in these scenes.
+
+**Crucial negative control:** a straightforward two-camera reprojection-only
+PnP selector accepted a wrong near-planar pose: SIFT's 25° test yielded
+**46.23°** angular error and its 45° test yielded **87.75°**.
+The 2D correspondence counts alone did not reveal the mistake.
+
+The experimental module `tracking_pose_consistency.py` independently
+triangulates landmarks *shared* between the cameras, generates a robust
+3D-to-3D rigid hypothesis using Kabsch+RANSAC, and checks a refined pose
+against this 3D evidence. This is an added constraint, **not** an excuse
+to accept poorly synchronized camera frames or an improperly scaled map.
+With this constraint the same SIFT cases recovered **0.16° / 0.44°**
+angular error. The positive results are synthetic; the tests cover
+deliberate incorrect rotations and an invalid stereo correspondence set.
+
+| Texture | SIFT (correct/4) | AKAZE | ORB |
+|---|---:|---:|---:|
+| Rich texture | **4/4** | **4/4** | **4/4** |
+| Sparse dots | 2/4 | 1/4 | **3/4** |
+| Very low contrast | 0/4 | 0/4 | 0/4 |
+
+Acceptance: truth position error below 15 mm **and** rotation error below
+6°; absent/noisy pose estimates count as failures. Numbers refer to
+one deterministic synthetic fixture, not an accuracy estimate for actual
+objects. ORB achieved useful sparse enrollment, but shape/segmentation
+remains essential for near-textureless parts.
+
+Run:
+
+```sh
+.local-models/venv/bin/python tracking_stereo_pose_experiment.py
+.local-models/venv/bin/python -m unittest test_tracking_pose_consistency -v
+```
+
+Aggregated measurements are committed in
+`research-results/stereo-pose-verified-synthetic.json`. The optional
+`--xfeat` flag uses the separately downloaded third-party ONNX export,
+which is not shipped with the repository.
+
+**GUI integration observation:** an existing local (as yet separately
+uncommitted) `stereo_object_async.py` preview worker already separates
+object inference from the UI. The unmodified eight-second offscreen
+hardware smoke captured 458 rendered frames; no worker errors/restarts
+or camera stalls, maximum observed UI loop gap **23.3 ms**. There
+was no enrolled object in the smoke, so these are *idle preview*
+measurements, **not** proof that enrollment/pose work cannot stall the UI.
+The local `stereo_object_pose.py` was also experimentally wired to the
+3D consistency module and existing synthetic tests pass. Keep that runtime
+integration separate from this reproducible research commit until it is
+validated on a physical object and incorporated with all runtime
+dependencies.
