@@ -1,0 +1,166 @@
+{
+  "benchmark_kind": "planar_homography_controlled_not_6d",
+  "reference": "XFeat-ONNX/assets/ref.png",
+  "image_shape": [
+    600,
+    800,
+    3
+  ],
+  "rounds": 3,
+  "methods": {
+    "sift": {
+      "rotation_20": {
+        "matches": 1065,
+        "correct_matches_4px": 1063,
+        "correct_fraction": 0.998,
+        "median_extract_ms_per_image": 107.57
+      },
+      "scale_065": {
+        "matches": 378,
+        "correct_matches_4px": 374,
+        "correct_fraction": 0.989,
+        "median_extract_ms_per_image": 100.42
+      },
+      "perspective": {
+        "matches": 837,
+        "correct_matches_4px": 833,
+        "correct_fraction": 0.995,
+        "median_extract_ms_per_image": 105.42
+      },
+      "illumination": {
+        "matches": 1501,
+        "correct_matches_4px": 1501,
+        "correct_fraction": 1.0,
+        "median_extract_ms_per_image": 103.59
+      },
+      "occluded": {
+        "matches": 1153,
+        "correct_matches_4px": 1153,
+        "correct_fraction": 1.0,
+        "median_extract_ms_per_image": 105.58
+      },
+      "blur": {
+        "matches": 213,
+        "correct_matches_4px": 203,
+        "correct_fraction": 0.953,
+        "median_extract_ms_per_image": 104.07
+      }
+    },
+    "akaze": {
+      "rotation_20": {
+        "matches": 1842,
+        "correct_matches_4px": 1838,
+        "correct_fraction": 0.998,
+        "median_extract_ms_per_image": 56.14
+      },
+      "scale_065": {
+        "matches": 619,
+        "correct_matches_4px": 610,
+        "correct_fraction": 0.985,
+        "median_extract_ms_per_image": 54.34
+      },
+      "perspective": {
+        "matches": 1024,
+        "correct_matches_4px": 1014,
+        "correct_fraction": 0.99,
+        "median_extract_ms_per_image": 58.43
+      },
+      "illumination": {
+        "matches": 308,
+        "correct_matches_4px": 307,
+        "correct_fraction": 0.997,
+        "median_extract_ms_per_image": 48.28
+      },
+      "occluded": {
+        "matches": 1923,
+        "correct_matches_4px": 1923,
+        "correct_fraction": 1.0,
+        "median_extract_ms_per_image": 56.83
+      },
+      "blur": {
+        "matches": 1153,
+        "correct_matches_4px": 1145,
+        "correct_fraction": 0.993,
+        "median_extract_ms_per_image": 55.95
+      }
+    },
+    "orb": {
+      "rotation_20": {
+        "matches": 871,
+        "correct_matches_4px": 859,
+        "correct_fraction": 0.986,
+        "median_extract_ms_per_image": 11.75
+      },
+      "scale_065": {
+        "matches": 387,
+        "correct_matches_4px": 376,
+        "correct_fraction": 0.972,
+        "median_extract_ms_per_image": 10.53
+      },
+      "perspective": {
+        "matches": 605,
+        "correct_matches_4px": 598,
+        "correct_fraction": 0.988,
+        "median_extract_ms_per_image": 11.49
+      },
+      "illumination": {
+        "matches": 1432,
+        "correct_matches_4px": 1431,
+        "correct_fraction": 0.999,
+        "median_extract_ms_per_image": 10.61
+      },
+      "occluded": {
+        "matches": 901,
+        "correct_matches_4px": 898,
+        "correct_fraction": 0.997,
+        "median_extract_ms_per_image": 11.71
+      },
+      "blur": {
+        "matches": 631,
+        "correct_matches_4px": 620,
+        "correct_fraction": 0.983,
+        "median_extract_ms_per_image": 10.54
+      }
+    },
+    "xfeat_onnx_third_party": {
+      "rotation_20": {
+        "matches": 420,
+        "correct_matches_4px": 355,
+        "correct_fraction": 0.845,
+        "median_extract_ms_per_image": 52.4
+      },
+      "scale_065": {
+        "matches": 329,
+        "correct_matches_4px": 287,
+        "correct_fraction": 0.872,
+        "median_extract_ms_per_image": 51.96
+      },
+      "perspective": {
+        "matches": 636,
+        "correct_matches_4px": 544,
+        "correct_fraction": 0.855,
+        "median_extract_ms_per_image": 52.18
+      },
+      "illumination": {
+        "matches": 1545,
+        "correct_matches_4px": 1545,
+        "correct_fraction": 1.0,
+        "median_extract_ms_per_image": 51.63
+      },
+      "occluded": {
+        "matches": 1257,
+        "correct_matches_4px": 1255,
+        "correct_fraction": 0.998,
+        "median_extract_ms_per_image": 53.24
+      },
+      "blur": {
+        "matches": 626,
+        "correct_matches_4px": 547,
+        "correct_fraction": 0.874,
+        "median_extract_ms_per_image": 51.22
+      }
+    }
+  },
+  "reference_sha256": "1292e2ba509b338a05820e7bf62dcda0b26688a4a4307996ee7c295e6627bee2",
+  "method_note": "Planar synthetic transformations only; no stereo pose or real camera benchmark."
+}

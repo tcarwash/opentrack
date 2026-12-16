@@ -1,0 +1,14 @@
+{
+  "source": "synthetic_asymmetric_shape_two_view_binary_masks",
+  "initial_chamfer_px": 20.617,
+  "final_chamfer_px": 0.594,
+  "optimizer_cost": 0.594,
+  "method": "cached-reference-contours",
+  "position_error_mm": 2.66,
+  "rotation_error_deg": 0.97,
+  "optimizer_evaluations": 551,
+  "elapsed_ms": 2971.97,
+  "solver_success": false,
+  "physical_validation": false,
+  "notes": "Exact 3D mesh, known segmentation, provisional synthetic calibration, and near pose initial guess."
+}
